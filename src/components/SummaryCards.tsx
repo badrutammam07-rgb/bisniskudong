@@ -27,6 +27,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
   const totalUnits = displayedUnits.length;
   const totalPokok = displayedUnits.reduce((acc, u) => acc + (u.nominal_pokok || 0), 0);
   const totalPemasukan = displayedUnits.reduce((acc, u) => acc + u.total_pemasukan, 0);
+  const totalPengeluaran = displayedUnits.reduce((acc, u) => acc + (u.total_pengeluaran || 0), 0);
   const totalPiutangParkir = displayedUnits.reduce((acc, u) => acc + u.jasa_parkir_belum_bayar, 0);
   const lelangUnitsCount = displayedUnits.filter((u) => u.display_status === 'Lelang').length;
 
@@ -97,6 +98,14 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
               {formatRupiah(totalPiutangParkir)}
             </span>
           </div>
+          {totalPengeluaran > 0 && (
+            <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 text-[11px] text-slate-400 flex items-center justify-between">
+              <span className="text-rose-300">Pengeluaran Unit:</span>
+              <span className="font-semibold text-rose-400 font-mono-numbers">
+                +{formatRupiah(totalPengeluaran)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Card 4: Unit Status Lelang */}

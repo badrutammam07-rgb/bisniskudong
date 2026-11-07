@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { MotorUnit, ComputedMotorUnit, StatusFilter, TempoFilter, PaymentEntry, Penggadai } from './types/motor';
+import { MotorUnit, ComputedMotorUnit, StatusFilter, TempoFilter, PaymentEntry, ExpenseEntry, Penggadai } from './types/motor';
 import { loadUnits, saveUnits, markUnitDeletedLocally, loadPenggadai, deletePenggadaiLocal } from './utils/storage';
 import { computeUnit } from './utils/calculations';
 import { Header } from './components/Header';
@@ -41,6 +41,7 @@ export default function App() {
   const [preselectedPenggadai, setPreselectedPenggadai] = useState<Penggadai | null>(null);
   const [editingUnit, setEditingUnit] = useState<MotorUnit | null>(null);
   const [paymentUnit, setPaymentUnit] = useState<ComputedMotorUnit | null>(null);
+  const [paymentModalTab, setPaymentModalTab] = useState<'pemasukan' | 'pengeluaran'>('pemasukan');
   const [receiptUnit, setReceiptUnit] = useState<ComputedMotorUnit | null>(null);
   const [lunasUnit, setLunasUnit] = useState<ComputedMotorUnit | null>(null);
   const [deleteTargetUnit, setDeleteTargetUnit] = useState<ComputedMotorUnit | null>(null);
@@ -175,6 +176,31 @@ export default function App() {
     }
   };
 
+  // Handle Update Expenses (Bensin, Service - digabungkan ke nominal penebusan)
+  const handleUpdateExpenses = async (unitId: string, expenses: ExpenseEntry[]) => {
+    let updatedItem: MotorUnit | null = null;
+    const updated = units.map((u) => {
+      if (u.id === unitId) {
+        updatedItem = {
+          ...u,
+          pengeluaran_detail: expenses,
+          updated_at: new Date().toISOString(),
+        };
+        return updatedItem;
+      }
+      return u;
+    });
+    setUnits(updated);
+    saveUnits(updated);
+    if (updatedItem) {
+      try {
+        await updateUnitInFirestore(updatedItem);
+      } catch (e) {
+        console.error('Gagal menyimpan pengeluaran ke database:', e);
+      }
+    }
+  };
+
   // Handle Mark Lunas
   const handleConfirmLunas = async (unitId: string) => {
     const nowIso = new Date().toISOString();
@@ -280,7 +306,14 @@ export default function App() {
           selectedPemilikDana={selectedPemilikDana}
           onChangePemilikDana={(pemilik) => setSelectedPemilikDana(pemilik)}
           onOpenReceipt={(unit) => setReceiptUnit(unit)}
-          onOpenPayments={(unit) => setPaymentUnit(unit)}
+          onOpenPayments={(unit) => {
+            setPaymentUnit(unit);
+            setPaymentModalTab('pemasukan');
+          }}
+          onOpenExpenses={(unit) => {
+            setPaymentUnit(unit);
+            setPaymentModalTab('pengeluaran');
+          }}
           onOpenEdit={(unit) => setEditingUnit(unit)}
           onOpenLunasConfirm={(unit) => setLunasUnit(unit)}
           onDeleteUnit={handleDeleteUnit}
@@ -323,6 +356,8 @@ export default function App() {
         unit={activePaymentUnit}
         onClose={() => setPaymentUnit(null)}
         onUpdatePayments={handleUpdatePayments}
+        onUpdateExpenses={handleUpdateExpenses}
+        initialTab={paymentModalTab}
       />
 
       <ReceiptModal

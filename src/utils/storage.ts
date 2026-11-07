@@ -51,6 +51,15 @@ export function getInitialSeedData(): MotorUnit[] {
           catatan: 'Cicilan jasa parkir minggu 2',
         },
       ],
+      pengeluaran_detail: [
+        {
+          id: 'exp-001-1',
+          kategori: 'Bensin',
+          tanggal: toISODateString(new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000)),
+          nominal: 35000,
+          catatan: 'Isi bensin Pertalite sebelum tes mesin',
+        },
+      ],
       status: 'Parkir',
       created_at: dH2.toISOString(),
       updated_at: now.toISOString(),

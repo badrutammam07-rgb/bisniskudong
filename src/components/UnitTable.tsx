@@ -25,6 +25,7 @@ interface UnitTableProps {
   onChangePemilikDana: (pemilik: string) => void;
   onOpenReceipt: (unit: ComputedMotorUnit) => void;
   onOpenPayments: (unit: ComputedMotorUnit) => void;
+  onOpenExpenses?: (unit: ComputedMotorUnit) => void;
   onOpenEdit: (unit: ComputedMotorUnit) => void;
   onOpenLunasConfirm: (unit: ComputedMotorUnit) => void;
   onDeleteUnit: (unitId: string) => void;
@@ -40,6 +41,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
   onChangePemilikDana,
   onOpenReceipt,
   onOpenPayments,
+  onOpenExpenses,
   onOpenEdit,
   onOpenLunasConfirm,
   onDeleteUnit,
@@ -264,6 +266,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
               <th className="py-3 px-3 text-center">Jatuh Tempo</th>
               <th className="py-3 px-4 text-right">Jasa Parkir</th>
               <th className="py-3 px-4 text-right">Pemasukan</th>
+              <th className="py-3 px-3 text-right">Pengeluaran</th>
               <th className="py-3 px-4 text-right">Pokok</th>
               <th className="py-3 px-4 text-right">Total Tebus</th>
               <th className="py-3 px-3 text-center">Status</th>
@@ -273,7 +276,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
           <tbody className="divide-y divide-slate-800/80">
             {sortedUnits.length === 0 ? (
               <tr>
-                <td colSpan={12} className="py-12 text-center text-slate-400">
+                <td colSpan={13} className="py-12 text-center text-slate-400">
                   <div className="max-w-xs mx-auto space-y-2">
                     <p className="font-semibold text-slate-300">Tidak ada unit motor ditemukan</p>
                     <p className="text-xs text-slate-500">
@@ -454,6 +457,27 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                       </button>
                     </td>
 
+                    {/* Pengeluaran Unit (Bensin, Service) */}
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <button
+                        onClick={() => (onOpenExpenses ? onOpenExpenses(unit) : onOpenPayments(unit))}
+                        className="group text-right cursor-pointer"
+                        title="Klik untuk menginput atau melihat list pengeluaran (Bensin, Service) yang diganti pemilik"
+                      >
+                        <div
+                          className={`font-bold font-mono-numbers group-hover:underline ${
+                            unit.total_pengeluaran > 0 ? 'text-rose-400' : 'text-slate-500'
+                          }`}
+                        >
+                          {formatRupiah(unit.total_pengeluaran)}
+                        </div>
+                        <div className="text-[10px] text-slate-400 flex items-center justify-end gap-1 mt-0.5">
+                          <span>{unit.pengeluaran_detail?.length || 0}x catat</span>
+                          <span className="text-rose-400 font-medium group-hover:underline">+ Input &rarr;</span>
+                        </div>
+                      </button>
+                    </td>
+
                     {/* Nominal Pokok */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="font-bold text-slate-200 font-mono-numbers">
@@ -468,6 +492,14 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                       </div>
                       <div className="text-[10px] text-amber-300 font-mono-numbers">
                         Sisa: {formatRupiah(unit.jasa_parkir_belum_bayar)}
+                        {unit.total_pengeluaran > 0 && (
+                          <span
+                            className="text-rose-300 font-semibold ml-1 inline-block"
+                            title="Nominal pengeluaran (bensin/service) otomatis digabungkan ke penebusan agar diganti pemilik"
+                          >
+                            (+{formatRupiah(unit.total_pengeluaran)})
+                          </span>
+                        )}
                       </div>
                     </td>
 

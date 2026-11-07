@@ -54,6 +54,14 @@ export const ConfirmLunasModal: React.FC<ConfirmLunasModalProps> = ({
                 {formatRupiah(unit.jasa_parkir_belum_bayar)}
               </span>
             </div>
+            {unit.total_pengeluaran > 0 && (
+              <div className="flex justify-between text-rose-300">
+                <span>Pengeluaran (Bensin/Service):</span>
+                <span className="font-semibold font-mono-numbers">
+                  +{formatRupiah(unit.total_pengeluaran)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between pt-1 border-t border-slate-800 font-bold">
               <span className="text-slate-300">Total Pelunasan:</span>
               <span className="text-emerald-400 font-mono-numbers text-sm">

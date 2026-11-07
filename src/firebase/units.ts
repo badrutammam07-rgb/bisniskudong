@@ -32,6 +32,8 @@ export function sanitizeUnit(unit: MotorUnit): MotorUnit {
     ...unit,
     nama_pemilik: (unit.nama_pemilik || '').toUpperCase().trim(),
     nopol: (unit.nopol || '').toUpperCase().trim(),
+    pemasukan_detail: Array.isArray(unit.pemasukan_detail) ? unit.pemasukan_detail : [],
+    pengeluaran_detail: Array.isArray(unit.pengeluaran_detail) ? unit.pengeluaran_detail : [],
   };
 }
 

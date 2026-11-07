@@ -76,7 +76,7 @@ ${unit.nik ? `• NIK: ${unit.nik}\n` : ''}${unit.alamat ? `• Alamat: ${unit.a
 • Total Jasa (${unit.jumlah_hari} hr): ${formatRupiah(unit.total_jasa_parkir)}
 • Terbayar: -${formatRupiah(unit.total_pemasukan)}
 • Sisa Jasa: ${formatRupiah(unit.jasa_parkir_belum_bayar)}
-
+${unit.total_pengeluaran > 0 ? `• Pengeluaran Unit (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)} (diganti penggadai)\n` : ''}
 *TOTAL BIAYA PENEBUSAN:*
 👉 *${formatRupiah(unit.total_penebusan)}*
 (Status: ${unit.display_status.toUpperCase()})
@@ -440,6 +440,12 @@ a/n Badru Tammam`;
                 <span className="text-slate-800 font-semibold">Jasa Parkir Belum Bayar:</span>
                 <span className="font-bold text-amber-950">{formatRupiah(unit.jasa_parkir_belum_bayar)}</span>
               </div>
+              {unit.total_pengeluaran > 0 && (
+                <div className="flex justify-between items-center text-rose-900 bg-rose-50/90 px-2 py-1 rounded border border-rose-200">
+                  <span className="font-medium">Pengeluaran Unit (Bensin/Service):</span>
+                  <span className="font-bold">+{formatRupiah(unit.total_pengeluaran)}</span>
+                </div>
+              )}
             </div>
 
             {/* Total Penebusan Highlight Box */}
@@ -451,7 +457,7 @@ a/n Badru Tammam`;
                 {formatRupiah(unit.total_penebusan)}
               </div>
               <div className="text-[10px] text-slate-600 mt-1 font-medium">
-                (Nominal Pokok + Sisa Jasa Parkir)
+                (Nominal Pokok + Sisa Jasa Parkir{unit.total_pengeluaran > 0 ? ' + Biaya Pengeluaran' : ''})
               </div>
               <div className="mt-2 inline-block px-3 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider border border-slate-400 bg-white text-slate-900">
                 STATUS: {unit.display_status.toUpperCase()}

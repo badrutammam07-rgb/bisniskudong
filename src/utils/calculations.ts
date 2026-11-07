@@ -260,9 +260,15 @@ export function computeUnit(unit: MotorUnit): ComputedMotorUnit {
     0
   );
 
+  const total_pengeluaran = (unit.pengeluaran_detail || []).reduce(
+    (sum, p) => sum + (Number(p.nominal) || 0),
+    0
+  );
+
   const jasa_parkir_belum_bayar = Math.max(0, total_jasa_parkir - total_pemasukan);
   const nominal_pokok = Number(unit.nominal_pokok) || 0;
-  const total_penebusan = nominal_pokok + jasa_parkir_belum_bayar;
+  // Pengeluaran (bensin, service) digabungkan ke nominal penebusan agar diganti oleh pemilik unit
+  const total_penebusan = nominal_pokok + jasa_parkir_belum_bayar + total_pengeluaran;
 
   const hari_tanpa_pemasukan = calculateDaysWithoutPayment(unit);
 
@@ -291,6 +297,8 @@ export function computeUnit(unit: MotorUnit): ComputedMotorUnit {
     jumlah_hari,
     total_jasa_parkir,
     total_pemasukan,
+    total_pengeluaran,
+    pengeluaran_detail: unit.pengeluaran_detail || [],
     jasa_parkir_belum_bayar,
     batas_nominal_lelang,
     total_penebusan,
@@ -334,6 +342,11 @@ export function generateTempoReminderWA(unit: ComputedMotorUnit): string {
     statusText = `LEWAT JATUH TEMPO (${Math.abs(unit.sisa_hari_jatuh_tempo)} HARI)`;
   }
 
+  const expenseText =
+    unit.total_pengeluaran > 0
+      ? `\n- Biaya Pengeluaran (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)} (diganti saat tebus)`
+      : '';
+
   return `*PENGINGAT JATUH TEMPO - MOTORKU*
 No. Struk: ${unit.no_struk || '-'}
 
@@ -348,7 +361,7 @@ Kami menginformasikan bahwa jatuh tempo pembayaran jasa parkir untuk kendaraan:
 - Tarif Jasa Parkir Harian: ${formatRupiah(unit.jasa_parkir)} / hari
 - Total Jasa Parkir (${unit.jumlah_hari} hari): ${formatRupiah(unit.total_jasa_parkir)}
 - Sudah Dibayarkan: ${formatRupiah(unit.total_pemasukan)}
-- Sisa Jasa Parkir: ${formatRupiah(unit.jasa_parkir_belum_bayar)}
+- Sisa Jasa Parkir: ${formatRupiah(unit.jasa_parkir_belum_bayar)}${expenseText}
 - Total Penebusan Penuh: ${formatRupiah(unit.total_penebusan)}
 
 Mohon konfirmasi atau melakukan perpanjangan/pembayaran jasa parkir tepat waktu agar status unit tetap aman.

@@ -24,6 +24,35 @@
       },
       "required": ["id", "tanggal", "jumlah"]
     },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Catatan pengeluaran operasional unit motor (bensin, service) yang digabungkan ke total biaya penebusan untuk diganti pemilik",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identifier unik pengeluaran"
+        },
+        "kategori": {
+          "type": "string",
+          "description": "Kategori pengeluaran (Bensin, Service)",
+          "enum": ["Bensin", "Service"]
+        },
+        "tanggal": {
+          "type": "string",
+          "description": "Tanggal pengeluaran (YYYY-MM-DD)"
+        },
+        "nominal": {
+          "type": "number",
+          "description": "Nominal biaya pengeluaran"
+        },
+        "catatan": {
+          "type": "string",
+          "description": "Keterangan detail pengeluaran"
+        }
+      },
+      "required": ["id", "kategori", "tanggal", "nominal"]
+    },
     "MotorUnit": {
       "title": "MotorUnit",
       "description": "Data unit kendaraan titipan/gadai motor",
@@ -80,6 +109,10 @@
         "pemilik_dana": {
           "type": "string",
           "description": "Sumber modal/pemilik dana"
+        },
+        "pengeluaran_detail": {
+          "type": "array",
+          "description": "Daftar pengeluaran unit (bensin, service) yang ditanggung penggadai"
         },
         "status": {
           "type": "string",
