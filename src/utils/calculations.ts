@@ -385,5 +385,5 @@ Kami menginformasikan bahwa jatuh tempo pembayaran jasa parkir untuk kendaraan:
 Mohon konfirmasi atau melakukan perpanjangan/pembayaran jasa parkir tepat waktu agar status unit tetap aman.
 
 Terima kasih.
-_MOTORKU - Manajemen Penitipan & Gadai Motor_`;
+_MOTORKU - Manajemen Penitipan & Pinjam Meminjam_`;
 }

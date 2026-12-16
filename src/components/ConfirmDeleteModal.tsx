@@ -46,7 +46,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <div className="leading-snug">
-                <strong>Penghapusan Unit:</strong> Unit motor akan dihapus dari database. Data penggadai ({unit.nama_pemilik}) tetap tersimpan aman di direktori penggadai untuk kemudahan gadai kembali.
+                <strong>Penghapusan Unit:</strong> Unit motor akan dihapus dari database. Data peminjam ({unit.nama_pemilik}) tetap tersimpan aman di direktori peminjam untuk kemudahan pengajuan kembali.
               </div>
             </div>
           </div>

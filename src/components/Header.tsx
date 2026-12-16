@@ -109,11 +109,11 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Penggadai Directory Button */}
             <button
               onClick={onOpenPenggadaiModal}
-              title="Buka direktori data master penggadai terdaftar"
+              title="Buka direktori data master peminjam terdaftar"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/40 rounded-lg text-slate-200 transition-all cursor-pointer"
             >
               <User className="w-3.5 h-3.5 text-amber-400" />
-              <span>Data Penggadai ({totalPenggadai})</span>
+              <span>Data Peminjam ({totalPenggadai})</span>
             </button>
 
             {/* Manual Sync Refresh Button */}
@@ -163,10 +163,10 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Zone 3: Primary Action & Mobile Quick Sync/Audio */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Mobile Penggadai Directory Button */}
+            {/* Mobile Peminjam Directory Button */}
             <button
               onClick={onOpenPenggadaiModal}
-              title="Direktori Data Penggadai"
+              title="Direktori Data Peminjam"
               className="md:hidden p-1.5 sm:p-2 text-amber-400 bg-slate-900 border border-slate-700 hover:border-amber-500/40 rounded-lg cursor-pointer"
             >
               <User className="w-4 h-4" />

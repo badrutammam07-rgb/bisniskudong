@@ -256,7 +256,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
             <tr className="bg-slate-900/90 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
               <th className="py-3 px-4">Struk &amp; Masuk</th>
               <th className="py-3 px-4">Unit Motor</th>
-              <th className="py-3 px-4">Penggadai &amp; Kontak</th>
+              <th className="py-3 px-4">Peminjam &amp; Kontak</th>
               <th className="py-3 px-4">Pemilik Dana</th>
               <th className="py-3 px-3 text-center">Hari</th>
               <th className="py-3 px-3 text-center">Jatuh Tempo</th>
@@ -572,7 +572,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                         {!isLunas && onOpenSomasi && (
                           <button
                             onClick={() => onOpenSomasi(unit)}
-                            title="Buat & kirim Surat Somasi Peringatan (PDF) ke WhatsApp penggadai"
+                            title="Buat & kirim Surat Somasi Peringatan (PDF) ke WhatsApp peminjam"
                             className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                               unit.display_status === 'Lelang' || unit.kategori_tempo === 'Lewat'
                                 ? 'text-rose-200 bg-rose-950/80 hover:bg-rose-900/90 border-rose-500/50'

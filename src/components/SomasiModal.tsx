@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ComputedMotorUnit } from '../types/motor';
 import { cleanWhatsAppNumber, formatDateIndo, formatRupiah } from '../utils/calculations';
 import {
+  SOMASI_SIGNATURE_PATH,
   SomasiConfig,
   SomasiLevel,
   computeDeadlineDateStr,
@@ -114,7 +115,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
     setIsDownloading(true);
     setFeedbackMsg(null);
     try {
-      const { blob, fileName } = generateSomasiPdfBlob(unit, config, targetWaNumber);
+      const { blob, fileName } = await generateSomasiPdfBlob(unit, config, targetWaNumber);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -143,7 +144,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
     if (!cleanPhone) {
       setFeedbackMsg({
         type: 'error',
-        text: 'Nomor WhatsApp penggadai belum diisi. Mohon lengkapi nomor WhatsApp terlebih dahulu.',
+        text: 'Nomor WhatsApp peminjam belum diisi. Mohon lengkapi nomor WhatsApp terlebih dahulu.',
       });
       return;
     }
@@ -154,7 +155,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
     try {
       await handleSavePhoneIfNeeded();
 
-      const { blob, fileName } = generateSomasiPdfBlob(unit, config, targetWaNumber);
+      const { blob, fileName } = await generateSomasiPdfBlob(unit, config, targetWaNumber);
       const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
       const waText = generateSomasiWhatsAppText(unit, config, targetWaNumber);
       const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(waText)}`;
@@ -169,7 +170,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
           });
           setFeedbackMsg({
             type: 'success',
-            text: `PDF Surat Somasi berhasil dibagikan ke WhatsApp penggadai (+${cleanPhone}).`,
+            text: `PDF Surat Somasi berhasil dibagikan ke WhatsApp peminjam (+${cleanPhone}).`,
           });
           return;
         } catch (shareErr: unknown) {
@@ -180,7 +181,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
         }
       }
 
-      // Fallback Desktop / WhatsApp Web: Unduh file PDF + buka ruang chat penggadai dengan ringkasan resmi
+      // Fallback Desktop / WhatsApp Web: Unduh file PDF + buka ruang chat peminjam dengan ringkasan resmi
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -212,7 +213,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
     if (!cleanPhone) {
       setFeedbackMsg({
         type: 'error',
-        text: 'Nomor WhatsApp penggadai belum diisi.',
+        text: 'Nomor WhatsApp peminjam belum diisi.',
       });
       return;
     }
@@ -251,7 +252,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
               <span className="truncate">Surat Somasi Resmi (PDF)</span>
             </h2>
             <p className="text-xs text-slate-400 mt-0.5 truncate">
-              {unit.nopol} &middot; {unit.jenis_motor} &middot; Penggadai:{' '}
+              {unit.nopol} &middot; {unit.jenis_motor} &middot; Peminjam:{' '}
               <span className="text-slate-200 font-semibold">{unit.nama_pemilik}</span>
             </p>
           </div>
@@ -456,130 +457,140 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
           <div className="lg:col-span-8 bg-[#060a12] p-3 sm:p-6 overflow-y-auto flex justify-center items-start">
             <div
               id="printable-somasi"
-              className="w-full max-w-[680px] bg-white text-slate-950 px-6 sm:px-10 py-8 shadow-2xl border border-slate-300 font-serif text-[12.5px] leading-relaxed"
+              className="w-full max-w-[700px] bg-white text-slate-950 px-7 sm:px-12 py-8 sm:py-11 shadow-2xl border border-slate-300 font-serif text-[13px] leading-[1.68]"
             >
               {/* Kop Surat */}
-              <div className="text-center pb-3 border-b-[3px] border-double border-slate-900">
-                <div className="font-sans text-xl font-black tracking-widest text-slate-950">
+              <div className="text-center pb-3.5 border-b-[3px] border-double border-slate-900">
+                <div className="font-sans text-2xl font-black tracking-[0.18em] text-slate-950">
                   MOTORKU
                 </div>
-                <div className="font-sans text-[10px] font-bold tracking-wider text-slate-700 uppercase mt-0.5">
-                  Unit Pengelolaan Penitipan, Parkir &amp; Pembiayaan Gadai Kendaraan Bermotor
+                <div className="font-sans text-[10.5px] font-bold tracking-[0.12em] text-slate-700 uppercase mt-1">
+                  Unit Pengelolaan Penitipan, Parkir &amp; Pinjam Meminjam
                 </div>
-                <div className="text-[10px] text-slate-600 mt-0.5">
+                <div className="text-[11px] text-slate-600 mt-0.5">
                   Administrasi &amp; Pembayaran Resmi: Bank BCA 2410037249 a/n Badru Tammam
                 </div>
               </div>
 
               {/* Judul Somasi */}
-              <div className="text-center my-4">
-                <div className="font-sans text-sm font-extrabold text-red-800 tracking-wide uppercase underline underline-offset-4">
+              <div className="text-center my-5">
+                <div className="inline-block font-sans text-[14.5px] font-extrabold text-red-800 tracking-wide uppercase border-b-2 border-red-800 pb-0.5">
                   {titleLabel}
                 </div>
               </div>
 
               {/* Meta Surat & Tanggal */}
-              <div className="flex flex-col sm:flex-row sm:justify-between gap-2 text-[11.5px] mb-4">
-                <div className="space-y-0.5 flex-1">
-                  <div className="grid grid-cols-[74px_1fr]">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-6 text-[12px] leading-snug mb-5">
+                <div className="space-y-1 flex-1 min-w-0">
+                  <div className="grid grid-cols-[72px_12px_1fr]">
                     <span>Nomor</span>
-                    <span className="font-mono font-semibold">: {config.nomorSurat}</span>
+                    <span>:</span>
+                    <span className="font-mono font-semibold break-all">{config.nomorSurat}</span>
                   </div>
-                  <div className="grid grid-cols-[74px_1fr]">
+                  <div className="grid grid-cols-[72px_12px_1fr]">
                     <span>Sifat</span>
-                    <span className="font-bold">: PENTING &amp; SEGERA</span>
+                    <span>:</span>
+                    <span className="font-bold">PENTING &amp; SEGERA</span>
                   </div>
-                  <div className="grid grid-cols-[74px_1fr]">
+                  <div className="grid grid-cols-[72px_12px_1fr]">
                     <span>Lampiran</span>
-                    <span>: 1 (Satu) Berkas Rincian Kewajiban</span>
+                    <span>:</span>
+                    <span>1 (Satu) Berkas Rincian Kewajiban</span>
                   </div>
-                  <div className="grid grid-cols-[74px_1fr]">
+                  <div className="grid grid-cols-[72px_12px_1fr]">
                     <span>Perihal</span>
-                    <span className="font-bold">: {perihalText}</span>
+                    <span>:</span>
+                    <span className="font-bold leading-snug">{perihalText}</span>
                   </div>
                 </div>
-                <div className="text-left sm:text-right shrink-0 whitespace-nowrap">
+                <div className="text-left sm:text-right shrink-0 whitespace-nowrap font-medium">
                   {config.kotaSurat || 'Jakarta'}, {tglSuratIndo}
                 </div>
               </div>
 
               {/* Penerima */}
-              <div className="mb-4 text-[12px]">
+              <div className="mb-5 text-[12.5px] leading-snug space-y-0.5">
                 <div>Kepada Yth.</div>
-                <div className="font-bold uppercase">Sdr./Sdri. {unit.nama_pemilik}</div>
-                {unit.nik && <div className="font-mono text-[11px]">NIK: {unit.nik}</div>}
-                {unit.alamat && <div>Alamat: {unit.alamat}</div>}
-                <div>No. WhatsApp / Telepon: {waDisplay}</div>
-                <div>Di Tempat</div>
+                <div className="font-bold uppercase tracking-wide text-slate-950">
+                  Sdr./Sdri. {unit.nama_pemilik}
+                </div>
+                {unit.nik && <div className="font-mono text-[11.5px]">NIK : {unit.nik}</div>}
+                {unit.alamat && <div className="max-w-lg">Alamat : {unit.alamat}</div>}
+                <div>No. WhatsApp / Telepon : {waDisplay}</div>
+                <div className="pt-1 font-bold">Di Tempat</div>
               </div>
 
               {/* Isi Pembukaan */}
               <p className="font-bold mb-2">Dengan hormat,</p>
-              <p className="text-justify mb-3">
-                Berdasarkan perjanjian penitipan, jasa parkir, dan pembiayaan gadai kendaraan bermotor yang telah disepakati antara Pengelola MOTORKU dengan Saudara/i (Nomor Struk/Registrasi:{' '}
+              <p className="text-left sm:text-justify mb-4">
+                Mengacu pada{' '}
+                <span className="font-bold">SURAT PERJANJIAN PINJAM-MEMINJAM &amp; PENITIPAN KENDARAAN</span>{' '}
+                (Nomor Struk/Berita Acara Serah Terima:{' '}
                 <span className="font-mono font-semibold">{unit.no_struk || '-'}</span>) tertanggal{' '}
-                {tglMasukIndo}, yang mengikat secara hukum bagi para pihak sesuai{' '}
-                <span className="font-semibold">Pasal 1338 KUHPerdata</span> juncto ketentuan hukum jaminan gadai (<span className="font-semibold">Pasal 1150 s.d. Pasal 1156 KUHPerdata</span>), bersama ini kami menyampaikan peringatan hukum resmi atas objek kendaraan bermotor:
+                {tglMasukIndo} yang telah dibuat dan disepakati secara sadar oleh Saudara/i selaku Pihak Peminjam dan Pengelola MOTORKU selaku Pihak Pemberi Pinjaman dengan melampirkan bukti serah terima dana, identitas diri, serta dokumentasi kendaraan, yang mengikat sah secara hukum sesuai{' '}
+                <span className="font-semibold">Pasal 1338 KUHPerdata</span>,{' '}
+                <span className="font-semibold">Pasal 1754 s.d. Pasal 1773 KUHPerdata</span> (Pinjam-Meminjam), serta{' '}
+                <span className="font-semibold">Pasal 1792 s.d. Pasal 1819 KUHPerdata</span> (Pemberian Kuasa), bersama ini kami menyampaikan peringatan hukum resmi atas objek kendaraan bermotor:
               </p>
 
               {/* Tabel Rincian Unit & Kewajiban */}
-              <div className="border border-slate-400 bg-slate-50 p-3 mb-4 font-sans text-[11px]">
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
+              <div className="border border-slate-400 bg-slate-50 px-4 py-3 mb-5 font-sans text-[11.5px] break-inside-avoid">
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
                   <span className="text-slate-600">Unit Kendaraan / Tahun</span>
                   <span className="text-right font-semibold text-slate-950">
                     {unit.jenis_motor} ({unit.tahun})
                   </span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
                   <span className="text-slate-600">Nomor Polisi (Nopol)</span>
                   <span className="text-right font-mono font-bold text-slate-950">{unit.nopol}</span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
-                  <span className="text-slate-600">Tanggal Masuk / Durasi</span>
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
+                  <span className="text-slate-600">Tanggal Masuk / Durasi Berjalan</span>
                   <span className="text-right font-medium text-slate-900">
                     {tglMasukIndo} ({unit.jumlah_hari} Hari)
                   </span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
                   <span className="text-slate-600">
-                    Jasa Parkir ({formatRupiah(unit.jasa_parkir)}/hr)
+                    Biaya Jasa Penitipan/Pengelolaan ({formatRupiah(unit.jasa_parkir)}/hr)
                   </span>
                   <span className="text-right font-mono font-medium text-slate-900">
                     {formatRupiah(unit.total_jasa_parkir)}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
-                  <span className="text-slate-600">Total Pembayaran Masuk</span>
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
+                  <span className="text-slate-600">Total Pembayaran Masuk (Terbayar)</span>
                   <span className="text-right font-mono font-semibold text-emerald-800">
                     -{formatRupiah(unit.total_pemasukan)}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
                   <span className="text-slate-700 font-semibold">
-                    Tunggakan Jasa Parkir Belum Bayar
+                    Tunggakan Jasa Penitipan Belum Bayar
                   </span>
                   <span className="text-right font-mono font-bold text-red-800">
                     {formatRupiah(unit.jasa_parkir_belum_bayar)} (Batas 90 hr:{' '}
                     {formatRupiah(unit.batas_nominal_lelang)})
                   </span>
                 </div>
-                <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
-                  <span className="text-slate-600">Pinjaman Pokok</span>
+                <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
+                  <span className="text-slate-600">Pokok Pinjaman (0% Bunga &amp; Denda)</span>
                   <span className="text-right font-mono font-semibold text-slate-950">
                     {formatRupiah(unit.nominal_pokok)}
                   </span>
                 </div>
                 {unit.total_pengeluaran > 0 && (
-                  <div className="grid grid-cols-2 py-1 border-b border-slate-200 gap-2">
+                  <div className="grid grid-cols-2 py-1.5 border-b border-slate-200 gap-3">
                     <span className="text-slate-600">Biaya Pengeluaran (Bensin/Service)</span>
                     <span className="text-right font-mono font-semibold text-red-800">
                       +{formatRupiah(unit.total_pengeluaran)}
                     </span>
                   </div>
                 )}
-                <div className="grid grid-cols-2 pt-2 gap-2 text-[12px]">
+                <div className="grid grid-cols-2 pt-2.5 mt-0.5 border-t border-slate-300 gap-3 text-[12.5px]">
                   <span className="font-extrabold text-red-900">
-                    TOTAL KEWAJIBAN PENEBUSAN PENUH
+                    TOTAL KEWAJIBAN PELUNASAN PENUH
                   </span>
                   <span className="text-right font-mono font-black text-red-900">
                     {formatRupiah(unit.total_penebusan)}
@@ -587,69 +598,116 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
                 </div>
               </div>
 
-              <p className="text-justify mb-2.5">
-                Bahwa hingga diterbitkannya Surat Somasi ini, Saudara/i tercatat memiliki tunggakan kewajiban jasa parkir dan/atau belum menyelesaikan pelunasan unit kendaraan tersebut. Oleh karena itu, kami memberikan <span className="font-bold">PERINGATAN TEGAS (SOMASI)</span> dengan ketentuan sebagai berikut:
+              <p className="text-left sm:text-justify mb-4">
+                Bahwa hingga diterbitkannya Surat Somasi ini, Pihak Peminjam tercatat belum memenuhi jadwal pembayaran biaya jasa penitipan/pengelolaan dan/atau pelunasan pokok pinjaman. Sesuai ketentuan dalam{' '}
+                <span className="font-bold">SURAT PERJANJIAN PINJAM-MEMINJAM &amp; PENITIPAN KENDARAAN</span> awal, kami menyampaikan{' '}
+                <span className="font-bold">PERINGATAN TEGAS (SOMASI)</span> dengan rincian ketentuan sebagai berikut:
               </p>
 
-              <ol className="list-decimal pl-5 space-y-2.5 text-justify mb-4">
-                <li>
-                  <span className="font-bold">
-                    Batas Waktu Pelunasan atau Pembayaran Jasa Parkir:
-                  </span>{' '}
-                  Saudara/i diperingatkan untuk segera melunasi seluruh total kewajiban penebusan sebesar{' '}
-                  <span className="font-bold">{formatRupiah(unit.total_penebusan)}</span> atau sekurang-kurangnya melakukan pembayaran tunggakan jasa parkir berjalan selambat-lambatnya dalam waktu{' '}
-                  <span className="font-bold">{config.batasHari} hari kalender</span> sejak tanggal surat ini, yakni paling lambat tanggal{' '}
-                  <span className="font-bold underline">{tglBatasIndo}</span>.
-                </li>
-                <li>
-                  <span className="font-bold">
-                    Pernyataan Wanprestasi &amp; Hak Eksekusi Lelang Unit:
-                  </span>{' '}
-                  Apabila hingga tanggal <span className="font-bold">{tglBatasIndo}</span> Saudara/i tidak memenuhi kewajiban pembayaran atau tidak menunjukkan itikad baik penyelesaian, maka berdasarkan{' '}
-                  <span className="font-semibold">Pasal 1238 dan Pasal 1243 KUHPerdata</span> Saudara/i dinyatakan sah berada dalam keadaan lalai/wanprestasi. Sesuai ketentuan perjanjian penitipan/gadai (khususnya apabila tunggakan jasa parkir melampaui batas 90 hari sebesar{' '}
-                  {formatRupiah(unit.batas_nominal_lelang)}), Pengelola MOTORKU berhak penuh melaksanakan eksekusi penjualan atau lelang unit kendaraan dimaksud guna menutup kewajiban pokok, tunggakan jasa parkir, dan biaya operasional yang timbul tanpa memerlukan persetujuan tambahan dari Saudara/i.
-                </li>
-                <li>
-                  <span className="font-bold">
-                    Kewajiban Hukum Penyerahan BPKB &amp; Kelengkapan Surat kepada Pembeli Lelang:
-                  </span>{' '}
-                  Apabila unit kendaraan dimaksud memasuki tahap lelang atau telah terjual kepada Pembeli lelang, sedangkan{' '}
-                  <span className="italic">{config.catatanKelengkapanSurat}</span>, maka Saudara/i selaku Penggadai{' '}
-                  <span className="font-bold">
-                    tetap berkewajiban secara hukum untuk menyerahkan BPKB asli dan seluruh surat kendaraan yang kurang tersebut secara langsung kepada Pembeli unit lelang
-                  </span>
-                  . Penyerahan BPKB maupun kelengkapan surat tersebut dilaksanakan melalui mekanisme{' '}
-                  <span className="font-bold">
-                    negosiasi harga yang wajar dan disepakati secara langsung antara Saudara/i (Penggadai) dengan Pembeli unit lelang tersebut
-                  </span>
-                  , tanpa membebankan klaim kepada Pengelola MOTORKU. Menolak atau menahan penyerahan dokumen sah kendaraan atas unit yang telah dieksekusi lelang dapat ditindaklanjuti sesuai ketentuan hukum perdata maupun pidana yang berlaku.
-                </li>
-              </ol>
+              <div className="space-y-4 mb-5">
+                <div className="grid grid-cols-[20px_1fr]">
+                  <span className="font-bold">1.</span>
+                  <div>
+                    <div className="font-bold text-slate-950 mb-1 leading-snug">
+                      Kewajiban Pinjam-Meminjam (0% Bunga &amp; Denda) dan Jasa Penitipan &amp; Perawatan Kendaraan (Acuan Huruf A.3 &amp; B)
+                    </div>
+                    <p className="text-left sm:text-justify">
+                      Sesuai Huruf A angka 3 perjanjian awal, pinjaman pokok sebesar{' '}
+                      <span className="font-bold">{formatRupiah(unit.nominal_pokok)}</span> diberikan{' '}
+                      <span className="font-semibold">tanpa bunga dan tanpa denda keterlambatan (0%)</span>, sehingga Pihak Peminjam wajib mengembalikan pokok pinjaman sesuai nominal yang diterima. Adapun sesuai Huruf B angka 1, biaya jasa penitipan/pengelolaan ditetapkan dengan skema: (a) untuk kendaraan roda dua / motor sebesar Rp15.000/hari (nominal pinjaman di bawah Rp3.000.000) dan Rp20.000/hari (nominal pinjaman Rp3.000.000 ke atas); serta (b) untuk kendaraan roda empat / mobil sebesar Rp20.000/hari per kelipatan Rp4.000.000 dari nominal pinjaman (contoh: pinjaman Rp20.000.000 setara dengan Rp100.000/hari) sesuai perhitungan kelipatan yang disepakati para pihak &mdash; yang pada unit kendaraan ini disepakati sebesar{' '}
+                      <span className="font-semibold">{formatRupiah(unit.jasa_parkir)}/hari</span>, terhitung sejak tanggal unit diserahkan/dicatat dan dibayarkan setiap 30 hari dari hari pertama berjalan. Sesuai Huruf B angka 3, selama Pihak Peminjam tetap melakukan pembayaran biaya jasa penitipan sesuai jadwal, perjanjian penitipan dapat terus berjalan tanpa pembatasan jangka waktu maksimal 90 hari, dan pelunasan pokok pinjaman beserta tunggakan biaya yang berjalan wajib diselesaikan oleh Pihak Peminjam. Melalui Somasi ini, Pihak Peminjam diperingatkan untuk segera melunasi total kewajiban sebesar{' '}
+                      <span className="font-bold">{formatRupiah(unit.total_penebusan)}</span> atau membayar tunggakan jasa penitipan berjalan paling lambat{' '}
+                      <span className="font-bold">{config.batasHari} hari kalender</span> sejak tanggal surat ini, yakni tanggal{' '}
+                      <span className="font-bold underline">{tglBatasIndo}</span>.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[20px_1fr]">
+                  <span className="font-bold">2.</span>
+                  <div>
+                    <div className="font-bold text-slate-950 mb-1 leading-snug">
+                      Pemberian Kuasa Menjual kepada Pihak Pemberi Pinjaman jika Terjadi Keterlambatan / Wanprestasi (Acuan Huruf C.1)
+                    </div>
+                    <p className="text-left sm:text-justify">
+                      Sesuai Huruf C angka 1 perjanjian awal, apabila Pihak Peminjam tidak melakukan pembayaran biaya jasa penitipan dan tidak terdapat pemasukan/konfirmasi maupun itikad baik dalam waktu{' '}
+                      <span className="font-semibold">5 (lima) hari kalender sejak jatuh tempo</span> atau melewati batas waktu Somasi tanggal{' '}
+                      <span className="font-bold">{tglBatasIndo}</span> (termasuk apabila mengalami tunggakan tanpa pembayaran jasa parkir selama{' '}
+                      <span className="font-semibold">90 hari berturut-turut</span> setelah penyampaian pemberitahuan/somasi, senilai{' '}
+                      {formatRupiah(unit.batas_nominal_lelang)}), maka berdasarkan{' '}
+                      <span className="font-semibold">Pasal 1238 dan Pasal 1243 KUHPerdata</span> Pihak Peminjam dinyatakan lalai/wanprestasi. Dalam kondisi tersebut,{' '}
+                      <span className="font-bold">
+                        Pihak Peminjam telah sepakat dan secara sah menurut hukum perdata (Pasal 1792 KUHPerdata) memberikan kuasa penuh kepada Pihak Pemberi Pinjaman (Pengelola MOTORKU) untuk melakukan penjualan atas kendaraan yang terparkir tersebut pada harga pasar yang wajar guna melunasi kewajiban
+                      </span>
+                      . Tindakan penjualan tersebut murni pelaksanaan kuasa keperdataan sesuai perjanjian awal dari Pihak Peminjam sehingga tidak mengandung unsur tindak pidana apa pun bagi Pihak Pemberi Pinjaman.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[20px_1fr]">
+                  <span className="font-bold">3.</span>
+                  <div>
+                    <div className="font-bold text-slate-950 mb-1 leading-snug">
+                      Jaminan Kepemilikan, Kesesuaian STNK-KTP, serta Penyelesaian BPKB Langsung dengan Pembeli (Acuan Huruf A.1, A.2 &amp; C.2)
+                    </div>
+                    <p className="text-left sm:text-justify">
+                      Mengacu pada Huruf A angka 1 dan 2 perjanjian awal, Pihak Peminjam telah menjamin bahwa kendaraan merupakan milik pribadi yang sah, bebas sengketa, bukan barang operan pihak lain, serta tidak sedang terikat perjanjian pembiayaan/kredit (leasing) atau blokir, dan telah memperlihatkan BPKB asli sebagai bukti kepemilikan saat transaksi sementara STNK asli tetap dipegang oleh Pihak Peminjam (dan apabila BPKB hilang atau tidak dapat ditampilkan, identitas pada STNK wajib segaris/sama dengan KTP asli Pihak Peminjam beserta keterangan pendukung yang sah). Sesuai Huruf C angka 2 perjanjian awal, terkait{' '}
+                      <span className="italic">{config.catatanKelengkapanSurat}</span>,{' '}
+                      <span className="font-bold">
+                        Pihak Peminjam sepakat untuk bernegosiasi dan menyelesaikannya secara langsung dengan pihak pembeli unit mengenai pembayaran/penyerahan BPKB tersebut tanpa campur tangan, perantaraan harga, maupun jaminan dari Pihak Pemberi Pinjaman
+                      </span>
+                      ; Pihak Pemberi Pinjaman hanya memberikan kontak Pihak Peminjam kepada pembeli unit untuk keperluan negosiasi BPKB tersebut.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-[20px_1fr]">
+                  <span className="font-bold">4.</span>
+                  <div>
+                    <div className="font-bold text-slate-950 mb-1 leading-snug">
+                      Perhitungan Hasil Penjualan Kendaraan: Pengembalian Kelebihan atau Kewajiban Kekurangan (Acuan Huruf C.3)
+                    </div>
+                    <p className="text-left sm:text-justify">
+                      Sesuai Huruf C angka 3 perjanjian awal, hasil penjualan unit oleh Pihak Pemberi Pinjaman diperhitungkan terlebih dahulu untuk melunasi seluruh pokok pinjaman (0% bunga &amp; denda) dan tunggakan biaya penitipan/perawatan yang sah.{' '}
+                      <span className="font-bold">
+                        Apabila terdapat kelebihan dana dari hasil penjualan, sisa tersebut wajib dikembalikan kepada Pihak Peminjam; sebaliknya, apabila masih terdapat kekurangan, sisa kewajiban tersebut tetap menjadi tanggung jawab Pihak Peminjam sesuai kesepakatan.
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               {/* Kotak Rekening */}
-              <div className="border border-amber-500 bg-amber-50 px-3.5 py-2.5 mb-4 font-sans">
-                <div className="text-[10px] font-bold text-amber-900 uppercase tracking-wide">
+              <div className="border border-amber-500 bg-amber-50 px-4 py-3 mb-5 font-sans break-inside-avoid">
+                <div className="text-[10.5px] font-bold text-amber-900 uppercase tracking-wide">
                   Pembayaran Resmi Pelunasan / Jasa Parkir Hanya Melalui Rekening:
                 </div>
-                <div className="text-[13px] font-black text-slate-950 font-mono mt-0.5">
+                <div className="text-[13.5px] font-black text-slate-950 font-mono mt-0.5">
                   BANK BCA 2410037249 &mdash; a/n Badru Tammam
                 </div>
               </div>
 
-              <p className="text-justify mb-6">
-                Demikian Surat Somasi / Peringatan Hukum ini disampaikan secara resmi untuk menjadi perhatian serius dan dilaksanakan sebagaimana mestinya.
+              <p className="text-left sm:text-justify mb-7">
+                Demikian Surat Somasi / Peringatan Hukum ini disampaikan secara resmi untuk dapat dilaksanakan sebagaimana mestinya dan guna menghindari konsekuensi hukum maupun pelaksanaan penjualan unit kendaraan berdasarkan kuasa sesuai perjanjian awal.
               </p>
 
               {/* Tanda Tangan */}
-              <div className="flex justify-end">
-                <div className="w-56 text-left">
+              <div className="flex justify-end break-inside-avoid">
+                <div className="w-56 text-left leading-snug space-y-0.5">
                   <div>
                     {config.kotaSurat || 'Jakarta'}, {tglSuratIndo}
                   </div>
                   <div>Hormat kami,</div>
                   <div className="font-bold">{config.jabatanPengelola || 'Pengelola MOTORKU'}</div>
-                  <div className="h-14" />
-                  <div className="font-bold underline underline-offset-4">
+                  <div className="py-1.5">
+                    <img
+                      src={SOMASI_SIGNATURE_PATH}
+                      alt={`Tanda tangan ${config.namaPengelola || 'Badru Tammam'}`}
+                      referrerPolicy="no-referrer"
+                      className="h-20 w-auto object-contain select-none pointer-events-none mix-blend-multiply"
+                    />
+                  </div>
+                  <div className="font-bold pt-0.5">
                     {config.namaPengelola || 'Badru Tammam'}
                   </div>
                 </div>
@@ -667,7 +725,7 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
                   type="tel"
                   value={targetWaNumber}
                   onChange={(e) => setTargetWaNumber(e.target.value)}
-                  placeholder="Nomor WhatsApp Penggadai (misal: 081234567890)"
+                  placeholder="Nomor WhatsApp Peminjam (misal: 081234567890)"
                   className="w-full pl-9 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:ring-2 focus:ring-emerald-400 outline-hidden font-mono-numbers"
                 />
                 <Phone className="w-3.5 h-3.5 text-emerald-400 absolute left-3 top-2.5 pointer-events-none" />

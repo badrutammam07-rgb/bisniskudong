@@ -118,7 +118,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
     e.preventDefault();
 
     if (!namaPemilik.trim()) {
-      alert('Mohon masukkan Nama Penggadai.');
+      alert('Mohon masukkan Nama Peminjam.');
       return;
     }
     if (!jenisMotor.trim() || !nopol.trim()) {
@@ -160,10 +160,10 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-slate-900/60 shrink-0">
           <div className="min-w-0 pr-2">
             <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span className="gold-gradient-text truncate">Input Data Unit Gadai Baru</span>
+              <span className="gold-gradient-text truncate">Input Data Unit Baru</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
-              Data penggadai otomatis tersimpan permanen di database
+              Data peminjam otomatis tersimpan permanen di database
             </p>
           </div>
           <button
@@ -181,16 +181,16 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
               <div className="text-xs font-bold text-amber-300 flex items-center gap-2">
                 <User className="w-4 h-4 text-amber-400" />
-                <span>Data Penggadai (Nasabah)</span>
+                <span>Data Peminjam (Nasabah)</span>
               </div>
               {penggadaiList.length > 0 && (
                 <span className="text-[11px] text-slate-400">
-                  {penggadaiList.length} Penggadai Terdaftar di Database
+                  {penggadaiList.length} Peminjam Terdaftar di Database
                 </span>
               )}
             </div>
 
-            {/* Quick Picker dari Penggadai Terdaftar dengan Scroll Down */}
+            {/* Quick Picker dari Peminjam Terdaftar dengan Scroll Down */}
             {penggadaiList.length > 0 && (
               <div className="bg-slate-950/70 p-3.5 rounded-lg border border-slate-800 space-y-3">
                 {/* 1. Menu Dropdown Select (Native Scroll Down) */}
@@ -198,7 +198,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Pilih Penggadai Terdaftar (Dropdown / Scroll Down)</span>
+                      <span>Pilih Peminjam Terdaftar (Dropdown / Scroll Down)</span>
                     </label>
                     {isAutoFilled && (
                       <button
@@ -206,7 +206,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                         onClick={resetPenggadaiFields}
                         className="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium cursor-pointer"
                       >
-                        + Input Penggadai Baru
+                        + Input Peminjam Baru
                       </button>
                     )}
                   </div>
@@ -219,7 +219,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                     }}
                     className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-lg text-slate-100 focus:ring-2 focus:ring-amber-400 outline-hidden font-medium cursor-pointer"
                   >
-                    <option value="">-- Scroll down untuk memilih penggadai ({penggadaiList.length} orang terdaftar) --</option>
+                    <option value="">-- Scroll down untuk memilih peminjam ({penggadaiList.length} orang terdaftar) --</option>
                     {penggadaiList.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.nama} {p.nik ? `| NIK: ${p.nik}` : ''} {p.no_whatsapp ? `| WA: ${p.no_whatsapp}` : ''}
@@ -235,7 +235,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                       Daftar Nama yang Sudah Terinput (Bisa Scroll Down):
                     </span>
                     <span className="text-[10px] text-slate-500 font-mono-numbers">
-                      {filteredExistingPenggadai.length} Penggadai
+                      {filteredExistingPenggadai.length} Peminjam
                     </span>
                   </div>
 
@@ -254,7 +254,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                   <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/80 divide-y divide-slate-800/80">
                     {filteredExistingPenggadai.length === 0 ? (
                       <div className="p-3 text-center text-xs text-slate-500">
-                        Tidak ada penggadai yang cocok dengan "{searchPenggadaiQuery}"
+                        Tidak ada peminjam yang cocok dengan "{searchPenggadaiQuery}"
                       </div>
                     ) : (
                       filteredExistingPenggadai.map((p) => {
@@ -271,7 +271,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                             <div
                               onClick={() => applyPenggadai(p)}
                               className="min-w-0 pr-2 cursor-pointer flex-1"
-                              title="Klik untuk memilih data penggadai ini"
+                              title="Klik untuk memilih data peminjam ini"
                             >
                               <div className="flex items-center gap-1.5">
                                 {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
@@ -303,7 +303,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                                   setEditingPenggadai(p);
                                 }}
                                 className="p-1 text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded transition-colors cursor-pointer"
-                                title="Edit nama, NIK, alamat, atau no WA penggadai ini"
+                                title="Edit nama, NIK, alamat, atau no WA peminjam ini"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -312,7 +312,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                                 type="button"
                                 onClick={async (e) => {
                                   e.stopPropagation();
-                                  if (confirm(`Apakah Anda yakin ingin menghapus data penggadai "${p.nama}" dari database?`)) {
+                                  if (confirm(`Apakah Anda yakin ingin menghapus data peminjam "${p.nama}" dari database?`)) {
                                     if (onDeletePenggadai) {
                                       await onDeletePenggadai(p.id);
                                       if (selectedPenggadaiId === p.id) {
@@ -322,7 +322,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                                   }
                                 }}
                                 className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
-                                title="Hapus data penggadai ini dari database"
+                                title="Hapus data peminjam ini dari database"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -366,16 +366,16 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                   className="flex items-center gap-1 text-[11px] px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 rounded transition-colors cursor-pointer shrink-0"
                 >
                   <Edit2 className="w-3 h-3" />
-                  <span>Edit Data Penggadai</span>
+                  <span>Edit Data Peminjam</span>
                 </button>
               </div>
             )}
 
-            {/* Input Baris 1: Nama Penggadai & NIK */}
+            {/* Input Baris 1: Nama Peminjam & NIK */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Nama Penggadai <span className="text-amber-400">*</span>
+                  Nama Peminjam <span className="text-amber-400">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -386,7 +386,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                       setNamaPemilik(e.target.value.toUpperCase());
                       setIsAutoFilled(false);
                     }}
-                    placeholder="NAMA LENGKAP PENGGADAI"
+                    placeholder="NAMA LENGKAP PEMINJAM"
                     className="w-full pl-9 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:ring-2 focus:ring-amber-400 outline-hidden uppercase font-semibold tracking-wide"
                   />
                   <User className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
@@ -416,7 +416,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Alamat Penggadai
+                  Alamat Peminjam
                 </label>
                 <div className="relative">
                   <input

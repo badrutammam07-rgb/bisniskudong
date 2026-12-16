@@ -76,11 +76,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             .join('\n')
         : '  - Belum ada pembayaran masuk';
 
-    return `*STRUK RESMI GADAI MOTORKU*
+    return `*STRUK RESMI MOTORKU*
 No. Struk: ${unit.no_struk || '-'}
 Tanggal: ${tglCetak}
 
-*Data Penggadai:*
+*Data Peminjam:*
 • Nama: ${unit.nama_pemilik}
 ${unit.nik ? `• NIK: ${unit.nik}\n` : ''}${unit.alamat ? `• Alamat: ${unit.alamat}\n` : ''}• Unit: ${unit.jenis_motor} (${unit.tahun})
 • No. Polisi: ${unit.nopol}
@@ -95,7 +95,7 @@ ${unit.nik ? `• NIK: ${unit.nik}\n` : ''}${unit.alamat ? `• Alamat: ${unit.a
 *Rincian Tanggal Pemasukan Jasa Parkir:*
 ${paymentDatesLines}
 • Sisa Jasa: ${formatRupiah(unit.jasa_parkir_belum_bayar)}
-${unit.total_pengeluaran > 0 ? `• Pengeluaran Unit (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)} (diganti penggadai)\n` : ''}
+${unit.total_pengeluaran > 0 ? `• Pengeluaran Unit (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)} (diganti peminjam)\n` : ''}
 *TOTAL BIAYA PENEBUSAN:*
 👉 *${formatRupiah(unit.total_penebusan)}*
 (Status: ${unit.display_status.toUpperCase()})
@@ -142,7 +142,7 @@ a/n Badru Tammam`;
 
     const targetPhoneClean = cleanWhatsAppNumber(targetWaNumber);
     if (!targetPhoneClean) {
-      alert('Nomor WhatsApp penggadai belum diisi. Silakan masukkan nomor WhatsApp pada kolom di bawah.');
+      alert('Nomor WhatsApp peminjam belum diisi. Silakan masukkan nomor WhatsApp pada kolom di bawah.');
       return;
     }
 
@@ -186,7 +186,7 @@ a/n Badru Tammam`;
 
           setFeedbackMsg({
             type: 'success',
-            text: `Foto struk berhasil dikirim ke WhatsApp penggadai (+${targetPhoneClean})!`,
+            text: `Foto struk berhasil dikirim ke WhatsApp peminjam (+${targetPhoneClean})!`,
           });
           return;
         } catch (shareErr: any) {
@@ -242,7 +242,7 @@ a/n Badru Tammam`;
   const handleOpenDirectWhatsAppChat = () => {
     const targetPhoneClean = cleanWhatsAppNumber(targetWaNumber);
     if (!targetPhoneClean) {
-      alert('Silakan masukkan nomor WhatsApp penggadai terlebih dahulu.');
+      alert('Silakan masukkan nomor WhatsApp peminjam terlebih dahulu.');
       return;
     }
     const summaryText = generateReceiptText();
@@ -332,7 +332,7 @@ a/n Badru Tammam`;
               <span className="gold-gradient-text truncate">Kirim Struk Foto ke WhatsApp</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
-              Ukuran penuh 1 halaman &bull; Penggadai: <span className="text-slate-200 font-semibold">{unit.nama_pemilik}</span>
+              Ukuran penuh 1 halaman &bull; Peminjam: <span className="text-slate-200 font-semibold">{unit.nama_pemilik}</span>
             </p>
           </div>
           <button
@@ -376,7 +376,7 @@ a/n Badru Tammam`;
                 MOTORKU
               </div>
               <div className="text-[11px] font-extrabold text-slate-700 uppercase tracking-widest mt-0.5">
-                LAYANAN GADAI &amp; PENITIPAN MOTOR
+                LAYANAN PENITIPAN &amp; PINJAM MEMINJAM
               </div>
               <div className="mt-2 inline-block px-3 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-bold text-slate-800 uppercase tracking-wider">
                 BUKTI PENERIMAAN RESMI
@@ -391,10 +391,10 @@ a/n Badru Tammam`;
               </div>
             </div>
 
-            {/* Informasi Penggadai & Kendaraan */}
+            {/* Informasi Peminjam & Kendaraan */}
             <div className="py-3.5 border-b border-dashed border-slate-400 space-y-2 text-[12px]">
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-slate-600 font-medium shrink-0">Nama Penggadai:</span>
+                <span className="text-slate-600 font-medium shrink-0">Nama Peminjam:</span>
                 <span className="font-bold text-slate-950 text-right uppercase text-[13px]">{unit.nama_pemilik}</span>
               </div>
               {unit.nik && (
@@ -537,7 +537,7 @@ a/n Badru Tammam`;
 
             {/* Subfooter identifikasi sistem */}
             <div className="mt-3 pt-2.5 border-t border-dashed border-slate-300 text-center text-[10px] text-slate-500 font-medium">
-              Sistem Manajemen Gadai Motorku
+              Sistem Manajemen Penitipan &amp; Pinjam Meminjam Motorku
             </div>
           </div>
         </div>
@@ -549,7 +549,7 @@ a/n Badru Tammam`;
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-300 flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Nomor WhatsApp Penggadai:</span>
+                <span>Nomor WhatsApp Peminjam:</span>
               </span>
               {cleanPhone ? (
                 <span className="text-[11px] font-mono font-bold text-emerald-400 flex items-center gap-1">
@@ -579,7 +579,7 @@ a/n Badru Tammam`;
                   type="button"
                   onClick={() => onUpdatePhone(unit.id, targetWaNumber.trim())}
                   className="px-3 py-2 text-xs font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-lg transition-colors cursor-pointer shrink-0"
-                  title="Simpan nomor WhatsApp baru ini ke data penggadai"
+                  title="Simpan nomor WhatsApp baru ini ke data peminjam"
                 >
                   Simpan No WA
                 </button>
@@ -588,7 +588,7 @@ a/n Badru Tammam`;
 
             {!cleanPhone ? (
               <p className="text-[11px] text-amber-300/90 leading-tight">
-                ⚠️ Nomor WhatsApp belum terisi. Masukkan nomor di atas agar struk foto langsung terkirim ke kontak penggadai.
+                ⚠️ Nomor WhatsApp belum terisi. Masukkan nomor di atas agar struk foto langsung terkirim ke kontak peminjam.
               </p>
             ) : (
               <p className="text-[11px] text-slate-400 leading-tight">
@@ -671,7 +671,7 @@ a/n Badru Tammam`;
                 <button
                   onClick={handleOpenDirectWhatsAppChat}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-lg transition-colors cursor-pointer"
-                  title="Buka ruang obrolan WhatsApp penggadai secara langsung"
+                  title="Buka ruang obrolan WhatsApp peminjam secara langsung"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Buka Chat WA</span>

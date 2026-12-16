@@ -40,7 +40,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nama.trim()) {
-      alert('Nama penggadai wajib diisi.');
+      alert('Nama peminjam wajib diisi.');
       return;
     }
 
@@ -60,8 +60,8 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
         onClose();
       }, 700);
     } catch (err) {
-      console.error('Gagal menyimpan perubahan penggadai:', err);
-      alert('Gagal menyimpan data penggadai ke database.');
+      console.error('Gagal menyimpan perubahan peminjam:', err);
+      alert('Gagal menyimpan data peminjam ke database.');
     } finally {
       setIsSubmitting(false);
     }
@@ -70,7 +70,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
   const handleDelete = async () => {
     if (!onDelete) return;
     const confirmDelete = window.confirm(
-      `Apakah Anda yakin ingin menghapus data penggadai "${penggadai.nama}" secara permanen dari database?`
+      `Apakah Anda yakin ingin menghapus data peminjam "${penggadai.nama}" secara permanen dari database?`
     );
     if (!confirmDelete) return;
 
@@ -79,8 +79,8 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
       await onDelete(penggadai.id);
       onClose();
     } catch (err) {
-      console.error('Gagal menghapus penggadai:', err);
-      alert('Gagal menghapus data penggadai dari database.');
+      console.error('Gagal menghapus peminjam:', err);
+      alert('Gagal menghapus data peminjam dari database.');
     } finally {
       setIsDeleting(false);
     }
@@ -94,7 +94,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
           <div className="min-w-0 pr-2">
             <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               <User className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="gold-gradient-text truncate">Edit Data Penggadai</span>
+              <span className="gold-gradient-text truncate">Edit Data Peminjam</span>
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5 truncate">
               Perbarui data identitas yang tersimpan di database
@@ -113,7 +113,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Nama Penggadai <span className="text-amber-400">*</span>
+              Nama Peminjam <span className="text-amber-400">*</span>
             </label>
             <div className="relative">
               <input
@@ -121,7 +121,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
                 required
                 value={nama}
                 onChange={(e) => setNama(e.target.value.toUpperCase())}
-                placeholder="NAMA LENGKAP PENGGADAI"
+                placeholder="NAMA LENGKAP PEMINJAM"
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 uppercase font-semibold focus:ring-2 focus:ring-amber-400 outline-hidden"
               />
               <User className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />
@@ -171,7 +171,7 @@ export const EditPenggadaiQuickModal: React.FC<EditPenggadaiQuickModalProps> = (
                 rows={2}
                 value={alamat}
                 onChange={(e) => setAlamat(e.target.value)}
-                placeholder="Alamat domisili penggadai..."
+                placeholder="Alamat domisili peminjam..."
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:ring-2 focus:ring-amber-400 outline-hidden"
               />
               <MapPin className="w-4 h-4 text-slate-500 absolute left-3 top-2.5 pointer-events-none" />

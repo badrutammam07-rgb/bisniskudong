@@ -116,7 +116,7 @@ export const PasswordGate: React.FC<PasswordGateProps> = ({ onAuthenticated }) =
             <span className="gold-gradient-text">MOTORKU</span>
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Sistem Manajemen Penitipan, Parkir &amp; Pembiayaan Gadai Motor
+            Sistem Manajemen Penitipan, Parkir &amp; Pinjam Meminjam
           </p>
         </div>
 

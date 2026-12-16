@@ -26,7 +26,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const handleDelete = async (p: Penggadai) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus data nama penggadai "${p.nama}" dari database?`)) {
+    if (confirm(`Apakah Anda yakin ingin menghapus data nama peminjam "${p.nama}" dari database?`)) {
       try {
         await onDeletePenggadai(p.id);
         if (editingId === p.id) {
@@ -34,8 +34,8 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
           setEditingId(null);
         }
       } catch (err) {
-        console.error('Gagal menghapus penggadai:', err);
-        alert('Gagal menghapus data penggadai dari database.');
+        console.error('Gagal menghapus peminjam:', err);
+        alert('Gagal menghapus data peminjam dari database.');
       }
     }
   };
@@ -84,7 +84,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nama.trim()) {
-      alert('Nama penggadai wajib diisi.');
+      alert('Nama peminjam wajib diisi.');
       return;
     }
 
@@ -104,8 +104,8 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
         setEditingId(null);
       }, 1000);
     } catch (err) {
-      console.error('Gagal menyimpan penggadai:', err);
-      alert('Gagal menyimpan penggadai ke database.');
+      console.error('Gagal menyimpan peminjam:', err);
+      alert('Gagal menyimpan peminjam ke database.');
     } finally {
       setIsSubmitting(false);
     }
@@ -119,10 +119,10 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
           <div className="min-w-0 pr-2">
             <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               <User className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="gold-gradient-text truncate">Direktori Penggadai Terdaftar</span>
+              <span className="gold-gradient-text truncate">Direktori Peminjam Terdaftar</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
-              Data penggadai tersimpan permanen di database &mdash; siap autofill saat gadai kembali
+              Data peminjam tersimpan permanen di database &mdash; siap autofill saat mengajukan kembali
             </p>
           </div>
           <button
@@ -153,16 +153,16 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
               className="flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-lg shadow-sm transition-all cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Penggadai Baru</span>
+              <span>Tambah Peminjam Baru</span>
             </button>
           </div>
 
-          {/* Form Tambah / Edit Penggadai jika aktif */}
+          {/* Form Tambah / Edit Peminjam jika aktif */}
           {isAddingNew && (
             <form onSubmit={handleSubmit} className="p-4 bg-slate-900/90 border border-amber-500/40 rounded-xl space-y-3.5 animate-fadeIn">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-bold text-amber-300">
-                  {editingId ? `Edit Data Penggadai: ${nama || '...'}` : 'Tambah Penggadai Baru ke Database'}
+                  {editingId ? `Edit Data Peminjam: ${nama || '...'}` : 'Tambah Peminjam Baru ke Database'}
                 </span>
                 <button
                   type="button"
@@ -179,14 +179,14 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Nama Penggadai <span className="text-amber-400">*</span>
+                    Nama Peminjam <span className="text-amber-400">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={nama}
                     onChange={(e) => setNama(e.target.value.toUpperCase())}
-                    placeholder="NAMA LENGKAP PENGGADAI"
+                    placeholder="NAMA LENGKAP PEMINJAM"
                     className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 uppercase font-semibold focus:ring-1 focus:ring-amber-400 outline-hidden"
                   />
                 </div>
@@ -216,7 +216,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                     type="text"
                     value={alamat}
                     onChange={(e) => setAlamat(e.target.value)}
-                    placeholder="Alamat tempat tinggal penggadai"
+                    placeholder="Alamat tempat tinggal peminjam"
                     className="w-full px-3 py-1.5 text-xs bg-slate-950 border border-slate-700 rounded-lg text-slate-100 focus:ring-1 focus:ring-amber-400 outline-hidden"
                   />
                 </div>
@@ -254,21 +254,21 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                       <span>Tersimpan!</span>
                     </>
                   ) : (
-                    <span>{editingId ? 'Simpan Perubahan' : 'Daftarkan Penggadai'}</span>
+                    <span>{editingId ? 'Simpan Perubahan' : 'Daftarkan Peminjam'}</span>
                   )}
                 </button>
               </div>
             </form>
           )}
 
-          {/* List Daftar Penggadai */}
+          {/* List Daftar Peminjam */}
           <div className="space-y-2.5">
             {filteredList.length === 0 ? (
               <div className="py-12 text-center text-slate-500 bg-slate-900/40 rounded-xl border border-dashed border-slate-800">
                 <User className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <p className="text-xs font-medium text-slate-400">Tidak ada penggadai ditemukan</p>
+                <p className="text-xs font-medium text-slate-400">Tidak ada peminjam ditemukan</p>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Penggadai yang menginput unit otomatis tersimpan permanen di sini.
+                  Peminjam yang menginput unit otomatis tersimpan permanen di sini.
                 </p>
               </div>
             ) : (
@@ -330,7 +330,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                         type="button"
                         onClick={() => handleStartEdit(p)}
                         className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-colors cursor-pointer"
-                        title="Edit data identitas penggadai ini"
+                        title="Edit data identitas peminjam ini"
                       >
                         <span>Edit</span>
                       </button>
@@ -339,7 +339,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                         type="button"
                         onClick={() => handleDelete(p)}
                         className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 rounded-lg transition-colors cursor-pointer"
-                        title="Hapus data nama penggadai ini dari database"
+                        title="Hapus data nama peminjam ini dari database"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Hapus</span>
@@ -352,10 +352,10 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                           onClose();
                         }}
                         className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 rounded-lg shadow-sm transition-all cursor-pointer"
-                        title="Gadaikan unit motor baru untuk penggadai ini (data pribadi terisi otomatis)"
+                        title="Input unit motor baru untuk peminjam ini (data pribadi terisi otomatis)"
                       >
                         <Bike className="w-3.5 h-3.5" />
-                        <span>Gadaikan Unit</span>
+                        <span>Input Unit</span>
                       </button>
                     </div>
                   </div>
@@ -369,7 +369,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-slate-800 bg-slate-900/60 shrink-0">
           <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Data penggadai tetap tersimpan di database meskipun unit motor telah lunas dan dihapus.</span>
+            <span>Data peminjam tetap tersimpan di database meskipun unit motor telah lunas dan dihapus.</span>
           </div>
           <button
             type="button"

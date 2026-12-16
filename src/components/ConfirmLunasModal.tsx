@@ -77,7 +77,7 @@ export const ConfirmLunasModal: React.FC<ConfirmLunasModalProps> = ({
                 <strong>Aturan 7 Hari:</strong> Data transaksi unit ini akan otomatis <strong>hilang dari database 7 hari setelah pelunasan</strong>.
               </div>
               <div className="text-slate-300 text-[11px]">
-                Data penggadai (<strong>{unit.nama_pemilik} &mdash; NIK, No. WA, Alamat</strong>) akan tetap tersimpan aman di database agar tidak perlu mengetik ulang saat menggadaikan kembali kendaraannya.
+                Data peminjam (<strong>{unit.nama_pemilik} &mdash; NIK, No. WA, Alamat</strong>) akan tetap tersimpan aman di database agar tidak perlu mengetik ulang saat mengajukan kembali kendaraannya.
               </div>
             </div>
           </div>

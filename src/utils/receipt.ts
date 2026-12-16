@@ -36,12 +36,12 @@ export function generateWhatsAppReceiptText(unit: ComputedMotorUnit): string {
           .join('\n')
       : '   - Belum ada pembayaran masuk';
 
-  const text = `*MOTORKU - STRUK PENITIPAN & GADAI MOTOR*
+  const text = `*MOTORKU - STRUK PENITIPAN & PINJAM MEMINJAM*
 No. Struk: ${unit.no_struk || '-'}
 Tanggal: ${tglCetak}
 
 Kepada Yth.
-*Nama Penggadai:* ${unit.nama_pemilik}
+*Nama Peminjam:* ${unit.nama_pemilik}
 ${unit.nik ? `*NIK:* ${unit.nik}\n` : ''}${unit.alamat ? `*Alamat:* ${unit.alamat}\n` : ''}
 *DETAIL KENDARAAN:*
 - Jenis Motor: ${unit.jenis_motor} (${unit.tahun})
