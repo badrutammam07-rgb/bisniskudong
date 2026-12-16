@@ -1,4 +1,4 @@
-import { Plus, Bell, Volume2, Cloud, RefreshCw, CloudOff, User } from 'lucide-react';
+import { Plus, Bell, Volume2, Cloud, RefreshCw, CloudOff, User, Lock } from 'lucide-react';
 import { playLuxuryChime } from '../utils/sound';
 import { SyncStatus } from '../firebase/units';
 
@@ -13,6 +13,7 @@ interface HeaderProps {
   syncStatus: SyncStatus;
   isRefreshing: boolean;
   onRefresh: () => void;
+  onLockApp?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -26,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   syncStatus,
   isRefreshing,
   onRefresh,
+  onLockApp,
 }) => {
   const handleTestChime = () => {
     playLuxuryChime();
@@ -146,6 +148,17 @@ export const Header: React.FC<HeaderProps> = ({
               <Volume2 className="w-3.5 h-3.5" />
               <span>{soundEnabled ? 'Suara' : 'Mute'}</span>
             </button>
+
+            {onLockApp && (
+              <button
+                onClick={onLockApp}
+                title="Kunci aplikasi dan kembali ke layar password"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/80 hover:bg-rose-950/60 border border-slate-700/80 hover:border-rose-500/40 rounded-lg text-slate-300 hover:text-rose-300 transition-all cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5 text-amber-400" />
+                <span>Kunci</span>
+              </button>
+            )}
           </nav>
 
           {/* Zone 3: Primary Action & Mobile Quick Sync/Audio */}
@@ -176,6 +189,16 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Bell className="w-4 h-4" />
             </button>
+
+            {onLockApp && (
+              <button
+                onClick={onLockApp}
+                title="Kunci Aplikasi"
+                className="md:hidden p-1.5 sm:p-2 text-slate-200 bg-slate-900 border border-slate-700 hover:border-rose-500/40 hover:text-rose-300 rounded-lg cursor-pointer"
+              >
+                <Lock className="w-4 h-4 text-amber-400" />
+              </button>
+            )}
 
             <button
               onClick={onOpenAddModal}

@@ -14,6 +14,7 @@ import {
   BellRing,
   Clock,
   Image as ImageIcon,
+  Scale,
 } from 'lucide-react';
 
 interface UnitTableProps {
@@ -28,6 +29,7 @@ interface UnitTableProps {
   onOpenExpenses?: (unit: ComputedMotorUnit) => void;
   onOpenEdit: (unit: ComputedMotorUnit) => void;
   onOpenLunasConfirm: (unit: ComputedMotorUnit) => void;
+  onOpenSomasi?: (unit: ComputedMotorUnit) => void;
   onDeleteUnit: (unitId: string) => void;
   onRequestDelete?: (unit: ComputedMotorUnit) => void;
 }
@@ -44,6 +46,7 @@ export const UnitTable: React.FC<UnitTableProps> = ({
   onOpenExpenses,
   onOpenEdit,
   onOpenLunasConfirm,
+  onOpenSomasi,
   onDeleteUnit,
   onRequestDelete,
 }) => {
@@ -55,13 +58,11 @@ export const UnitTable: React.FC<UnitTableProps> = ({
     return units.filter((unit) => {
       // 1. Status Filter
       if (statusFilter === 'aktif') {
-        if (unit.is_expired_lunas) return false;
-      } else if (statusFilter === 'arsip_lunas') {
-        if (!unit.is_expired_lunas) return false;
+        if (unit.status === 'Lunas') return false;
       } else if (statusFilter === 'Parkir') {
-        if (unit.display_status !== 'Parkir' || unit.is_expired_lunas) return false;
+        if (unit.display_status !== 'Parkir' || unit.status === 'Lunas') return false;
       } else if (statusFilter === 'Lelang') {
-        if (unit.display_status !== 'Lelang' || unit.is_expired_lunas) return false;
+        if (unit.display_status !== 'Lelang' || unit.status === 'Lunas') return false;
       } else if (statusFilter === 'Lunas') {
         if (unit.status !== 'Lunas') return false;
       }
@@ -100,6 +101,9 @@ export const UnitTable: React.FC<UnitTableProps> = ({
   const sortedUnits = useMemo(() => {
     return [...filteredUnits].sort((a, b) => {
       if (sortBy === 'tempo_asc') {
+        const aLunas = a.status === 'Lunas' ? 1 : 0;
+        const bLunas = b.status === 'Lunas' ? 1 : 0;
+        if (aLunas !== bLunas) return aLunas - bLunas;
         return a.sisa_hari_jatuh_tempo - b.sisa_hari_jatuh_tempo;
       }
       if (sortBy === 'date_desc') {
@@ -122,9 +126,9 @@ export const UnitTable: React.FC<UnitTableProps> = ({
   }, [filteredUnits, sortBy]);
 
   // Counts for tabs
-  const activeCount = units.filter((u) => !u.is_expired_lunas).length;
-  const lelangCount = units.filter((u) => !u.is_expired_lunas && u.display_status === 'Lelang').length;
-  const expiredCount = units.filter((u) => u.is_expired_lunas).length;
+  const activeCount = units.filter((u) => u.status !== 'Lunas').length;
+  const lelangCount = units.filter((u) => u.status !== 'Lunas' && u.display_status === 'Lelang').length;
+  const lunasCount = units.filter((u) => u.status === 'Lunas').length;
 
   return (
     <section id="tabel-unit" className="luxury-card rounded-xl overflow-hidden shadow-2xl">
@@ -169,22 +173,14 @@ export const UnitTable: React.FC<UnitTableProps> = ({
               onClick={() => onChangeStatusFilter('Lunas')}
               className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'Lunas'
-                  ? 'bg-amber-400 text-slate-950 font-bold shadow-md shadow-amber-500/20'
+                  ? 'bg-emerald-300 text-slate-950 font-extrabold shadow-md shadow-emerald-400/30 border border-emerald-200'
+                  : lunasCount > 0
+                  ? 'bg-emerald-400/25 text-emerald-200 font-bold border border-emerald-400/50 hover:bg-emerald-400/35'
                   : 'text-slate-300 hover:text-white'
               }`}
+              title="Unit lunas disimpan selama 7 hari sebelum data transaksi dihapus permanen dari database"
             >
-              Lunas
-            </button>
-            <button
-              onClick={() => onChangeStatusFilter('arsip_lunas')}
-              className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-                statusFilter === 'arsip_lunas'
-                  ? 'bg-slate-700 text-white font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Archive className="w-3.5 h-3.5" />
-              <span>Arsip Lunas ({expiredCount})</span>
+              Lunas ({lunasCount})
             </button>
             <button
               onClick={() => onChangeStatusFilter('semua')}
@@ -287,13 +283,14 @@ export const UnitTable: React.FC<UnitTableProps> = ({
               </tr>
             ) : (
               sortedUnits.map((unit) => {
+                const isLunas = unit.status === 'Lunas' || unit.display_status === 'Lunas';
                 const waClean = cleanWhatsAppNumber(unit.no_whatsapp);
                 const reminderText = generateTempoReminderWA(unit);
                 const reminderLink = `https://wa.me/${waClean}?text=${encodeURIComponent(reminderText)}`;
 
                 // Tempo badge styling
                 let tempoBadge = null;
-                if (unit.status !== 'Lunas') {
+                if (!isLunas) {
                   if (unit.kategori_tempo === 'H-0') {
                     tempoBadge = (
                       <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded flex items-center gap-1 justify-center">
@@ -327,55 +324,63 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                       </span>
                     );
                   }
+                } else {
+                  tempoBadge = (
+                    <span className="px-2 py-0.5 text-[10px] font-extrabold bg-emerald-700 text-white rounded">
+                      SELESAI
+                    </span>
+                  );
                 }
 
                 return (
                   <tr
                     key={unit.id}
-                    className={`hover:bg-slate-800/40 transition-colors ${
-                      unit.kategori_tempo === 'H-2' && unit.status !== 'Lunas'
-                        ? 'bg-blue-950/25 border-l-2 border-l-blue-400'
-                        : unit.kategori_tempo === 'H-0' && unit.status !== 'Lunas'
-                        ? 'bg-rose-950/20'
+                    className={`transition-colors ${
+                      isLunas
+                        ? 'bg-emerald-300 hover:bg-emerald-200 text-slate-950 font-bold border-l-4 border-l-emerald-700'
+                        : unit.kategori_tempo === 'H-2'
+                        ? 'hover:bg-slate-800/40 bg-blue-950/25 border-l-2 border-l-blue-400'
+                        : unit.kategori_tempo === 'H-0'
+                        ? 'hover:bg-slate-800/40 bg-rose-950/20'
                         : unit.display_status === 'Lelang'
-                        ? 'bg-red-950/20'
-                        : ''
+                        ? 'hover:bg-slate-800/40 bg-red-950/20'
+                        : 'hover:bg-slate-800/40'
                     }`}
                   >
                     {/* Struk & Tanggal Masuk */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-bold text-amber-300 font-mono-numbers">
+                      <div className={`font-mono-numbers ${isLunas ? 'font-extrabold text-slate-950' : 'font-bold text-amber-300'}`}>
                         {unit.no_struk || '-'}
                       </div>
-                      <div className="text-slate-400 text-[11px] flex items-center gap-1 mt-0.5">
-                        <Calendar className="w-3 h-3 text-slate-500" />
+                      <div className={`text-[11px] flex items-center gap-1 mt-0.5 ${isLunas ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
+                        <Calendar className={`w-3 h-3 ${isLunas ? 'text-slate-800' : 'text-slate-500'}`} />
                         <span>{formatDateIndo(unit.tanggal_masuk)}</span>
                       </div>
                     </td>
 
                     {/* Unit Motor */}
                     <td className="py-3 px-4">
-                      <div className="font-bold text-white whitespace-nowrap tracking-wide font-mono text-sm">
+                      <div className={`whitespace-nowrap tracking-wide font-mono text-sm ${isLunas ? 'font-extrabold text-slate-950' : 'font-bold text-white'}`}>
                         {unit.nopol}
                       </div>
-                      <div className="text-slate-300 text-[11px] whitespace-nowrap mt-0.5">
+                      <div className={`text-[11px] whitespace-nowrap mt-0.5 ${isLunas ? 'text-slate-900 font-bold' : 'text-slate-300'}`}>
                         {unit.jenis_motor} ({unit.tahun})
                       </div>
                     </td>
 
                     {/* Penggadai (Nama, NIK, Alamat & WhatsApp) */}
                     <td className="py-3 px-4 min-w-[170px]">
-                      <div className="font-semibold text-slate-100 whitespace-nowrap">
+                      <div className={`whitespace-nowrap ${isLunas ? 'font-extrabold text-slate-950' : 'font-semibold text-slate-100'}`}>
                         {unit.nama_pemilik}
                       </div>
                       {unit.nik && (
-                        <div className="text-[10px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                          <span className="text-slate-500 font-medium">NIK:</span>
+                        <div className={`text-[10px] font-mono flex items-center gap-1 mt-0.5 ${isLunas ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
+                          <span className={`font-bold ${isLunas ? 'text-slate-800' : 'text-slate-500 font-medium'}`}>NIK:</span>
                           <span>{unit.nik}</span>
                         </div>
                       )}
                       {unit.alamat && (
-                        <div className="text-[10px] text-slate-400 truncate max-w-[190px] mt-0.5" title={unit.alamat}>
+                        <div className={`text-[10px] truncate max-w-[190px] mt-0.5 ${isLunas ? 'text-slate-900 font-bold' : 'text-slate-400'}`} title={unit.alamat}>
                           {unit.alamat}
                         </div>
                       )}
@@ -384,39 +389,43 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                           href={`https://wa.me/${waClean}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-emerald-400 hover:text-emerald-300 text-[11px] font-mono-numbers inline-flex items-center gap-1 mt-0.5"
+                          className={`text-[11px] font-mono-numbers inline-flex items-center gap-1 mt-0.5 ${
+                            isLunas
+                              ? 'text-emerald-950 hover:text-black font-extrabold underline'
+                              : 'text-emerald-400 hover:text-emerald-300'
+                          }`}
                           title="Buka chat WhatsApp"
                         >
                           <span>{unit.no_whatsapp}</span>
                         </a>
                       ) : (
-                        <span className="text-[11px] text-slate-500">-</span>
+                        <span className={`text-[11px] ${isLunas ? 'text-slate-800 font-bold' : 'text-slate-500'}`}>-</span>
                       )}
                     </td>
 
                     {/* Pemilik Dana */}
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="font-medium text-amber-200">
+                      <span className={isLunas ? 'font-extrabold text-slate-950' : 'font-medium text-amber-200'}>
                         {unit.pemilik_dana}
                       </span>
                     </td>
 
                     {/* Hari */}
                     <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <div className="font-bold font-mono-numbers text-white text-sm">
+                      <div className={`font-mono-numbers text-sm ${isLunas ? 'font-extrabold text-slate-950' : 'font-bold text-white'}`}>
                         {unit.jumlah_hari}
                       </div>
-                      <span className="text-[10px] text-slate-400">Hari</span>
+                      <span className={`text-[10px] ${isLunas ? 'font-bold text-slate-800' : 'text-slate-400'}`}>Hari</span>
                     </td>
 
                     {/* Jatuh Tempo & Shortcut Alert */}
                     <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <div className="font-mono-numbers text-[11px] text-slate-300">
+                      <div className={`font-mono-numbers text-[11px] ${isLunas ? 'font-bold text-slate-950' : 'text-slate-300'}`}>
                         {formatDateIndo(unit.tanggal_jatuh_tempo)}
                       </div>
                       <div className="mt-1 flex items-center justify-center gap-1">
                         {tempoBadge}
-                        {unit.status !== 'Lunas' && ['H-0', 'H-1', 'H-2', 'Lewat'].includes(unit.kategori_tempo) && (
+                        {!isLunas && ['H-0', 'H-1', 'H-2', 'Lewat'].includes(unit.kategori_tempo) && (
                           <a
                             href={reminderLink}
                             target="_blank"
@@ -432,10 +441,10 @@ export const UnitTable: React.FC<UnitTableProps> = ({
 
                     {/* Jasa Parkir */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="font-semibold text-slate-200 font-mono-numbers">
+                      <div className={`font-mono-numbers ${isLunas ? 'font-extrabold text-slate-950' : 'font-semibold text-slate-200'}`}>
                         {formatRupiah(unit.total_jasa_parkir)}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono-numbers">
+                      <div className={`text-[10px] font-mono-numbers ${isLunas ? 'font-bold text-slate-800' : 'text-slate-400'}`}>
                         @{formatRupiah(unit.jasa_parkir)}/hr
                       </div>
                     </td>
@@ -447,12 +456,12 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                         className="group text-right cursor-pointer"
                         title="Klik untuk melihat detail setiap tanggal pembayaran"
                       >
-                        <div className="font-bold text-emerald-400 font-mono-numbers group-hover:underline">
+                        <div className={`font-mono-numbers group-hover:underline ${isLunas ? 'font-extrabold text-emerald-950' : 'font-bold text-emerald-400'}`}>
                           {formatRupiah(unit.total_pemasukan)}
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center justify-end gap-1 mt-0.5">
+                        <div className={`text-[10px] flex items-center justify-end gap-1 mt-0.5 ${isLunas ? 'font-bold text-slate-800' : 'text-slate-400'}`}>
                           <span>{unit.pemasukan_detail?.length || 0}x bayar</span>
-                          <span className="text-amber-400 font-medium group-hover:underline">Detail &rarr;</span>
+                          <span className={`group-hover:underline ${isLunas ? 'text-slate-950 font-extrabold' : 'text-amber-400 font-medium'}`}>Detail &rarr;</span>
                         </div>
                       </button>
                     </td>
@@ -465,36 +474,42 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                         title="Klik untuk menginput atau melihat list pengeluaran (Bensin, Service) yang diganti pemilik"
                       >
                         <div
-                          className={`font-bold font-mono-numbers group-hover:underline ${
-                            unit.total_pengeluaran > 0 ? 'text-rose-400' : 'text-slate-500'
+                          className={`font-mono-numbers group-hover:underline ${
+                            isLunas
+                              ? unit.total_pengeluaran > 0
+                                ? 'font-extrabold text-rose-800'
+                                : 'font-bold text-slate-800'
+                              : unit.total_pengeluaran > 0
+                              ? 'font-bold text-rose-400'
+                              : 'font-bold text-slate-500'
                           }`}
                         >
                           {formatRupiah(unit.total_pengeluaran)}
                         </div>
-                        <div className="text-[10px] text-slate-400 flex items-center justify-end gap-1 mt-0.5">
+                        <div className={`text-[10px] flex items-center justify-end gap-1 mt-0.5 ${isLunas ? 'font-bold text-slate-800' : 'text-slate-400'}`}>
                           <span>{unit.pengeluaran_detail?.length || 0}x catat</span>
-                          <span className="text-rose-400 font-medium group-hover:underline">+ Input &rarr;</span>
+                          <span className={`group-hover:underline ${isLunas ? 'text-rose-800 font-extrabold' : 'text-rose-400 font-medium'}`}>+ Input &rarr;</span>
                         </div>
                       </button>
                     </td>
 
                     {/* Nominal Pokok */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="font-bold text-slate-200 font-mono-numbers">
+                      <div className={`font-mono-numbers ${isLunas ? 'font-extrabold text-slate-950' : 'font-bold text-slate-200'}`}>
                         {formatRupiah(unit.nominal_pokok)}
                       </div>
                     </td>
 
                     {/* Total Tebus */}
                     <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="font-bold gold-gradient-text font-mono-numbers text-sm">
+                      <div className={`font-mono-numbers text-sm ${isLunas ? 'font-extrabold text-slate-950' : 'font-bold gold-gradient-text'}`}>
                         {formatRupiah(unit.total_penebusan)}
                       </div>
-                      <div className="text-[10px] text-amber-300 font-mono-numbers">
+                      <div className={`text-[10px] font-mono-numbers ${isLunas ? 'font-bold text-slate-900' : 'text-amber-300'}`}>
                         Sisa: {formatRupiah(unit.jasa_parkir_belum_bayar)}
                         {unit.total_pengeluaran > 0 && (
                           <span
-                            className="text-rose-300 font-semibold ml-1 inline-block"
+                            className={`ml-1 inline-block ${isLunas ? 'text-rose-800 font-extrabold' : 'text-rose-300 font-semibold'}`}
                             title="Nominal pengeluaran (bensin/service) otomatis digabungkan ke penebusan agar diganti pemilik"
                           >
                             (+{formatRupiah(unit.total_pengeluaran)})
@@ -517,16 +532,17 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                             Sisa &gt; 90 hr
                           </span>
                         </div>
-                      ) : unit.display_status === 'Lunas' ? (
+                      ) : isLunas ? (
                         <div className="inline-flex flex-col items-center">
-                          <span className="px-2 py-0.5 text-[11px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-500/40 rounded">
-                            Lunas
+                          <span className="px-2.5 py-0.5 text-[11px] font-extrabold text-white bg-emerald-700 border border-emerald-900 rounded shadow-sm uppercase tracking-wider">
+                            LUNAS
                           </span>
-                          {unit.is_expired_lunas && (
-                            <span className="text-[9px] text-slate-400 mt-0.5">
-                              Arsip (&gt;7 hr)
-                            </span>
-                          )}
+                          <span
+                            className="text-[10px] text-slate-950 mt-0.5 font-extrabold whitespace-nowrap"
+                            title="Data transaksi unit akan otomatis terhapus permanen dari database 7 hari setelah pelunasan"
+                          >
+                            Hapus dlm {unit.sisa_hari_lunas_hapus ?? 7} hr
+                          </span>
                         </div>
                       ) : (
                         <span className="px-2 py-0.5 text-[11px] font-medium text-slate-300 bg-slate-800 rounded border border-slate-700">
@@ -542,14 +558,34 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                         <button
                           onClick={() => onOpenReceipt(unit)}
                           title="Lihat & kirim foto struk ke WhatsApp"
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/40 rounded-lg transition-colors cursor-pointer"
+                          className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg transition-colors cursor-pointer ${
+                            isLunas
+                              ? 'font-bold text-white bg-emerald-800 hover:bg-emerald-900 border border-emerald-950'
+                              : 'font-semibold text-emerald-300 bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-500/40'
+                          }`}
                         >
                           <ImageIcon className="w-3.5 h-3.5" />
                           <span>Foto Struk</span>
                         </button>
 
+                        {/* Tombol Surat Somasi PDF */}
+                        {!isLunas && onOpenSomasi && (
+                          <button
+                            onClick={() => onOpenSomasi(unit)}
+                            title="Buat & kirim Surat Somasi Peringatan (PDF) ke WhatsApp penggadai"
+                            className={`flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+                              unit.display_status === 'Lelang' || unit.kategori_tempo === 'Lewat'
+                                ? 'text-rose-200 bg-rose-950/80 hover:bg-rose-900/90 border-rose-500/50'
+                                : 'text-orange-200 bg-orange-950/50 hover:bg-orange-900/60 border-orange-500/40'
+                            }`}
+                          >
+                            <Scale className="w-3.5 h-3.5 text-rose-400" />
+                            <span>Somasi</span>
+                          </button>
+                        )}
+
                         {/* Tombol Lunas */}
-                        {unit.status !== 'Lunas' && (
+                        {!isLunas && (
                           <button
                             onClick={() => onOpenLunasConfirm(unit)}
                             title="Tandai unit lunas"
@@ -564,7 +600,11 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                         <button
                           onClick={() => onOpenEdit(unit)}
                           title="Edit data unit"
-                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            isLunas
+                              ? 'text-slate-900 hover:text-black hover:bg-emerald-400/60'
+                              : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                          }`}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -579,7 +619,11 @@ export const UnitTable: React.FC<UnitTableProps> = ({
                             }
                           }}
                           title="Hapus permanen unit"
-                          className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                          className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                            isLunas
+                              ? 'text-rose-800 hover:text-rose-950 hover:bg-rose-300/60'
+                              : 'text-slate-500 hover:text-rose-400 hover:bg-rose-950/40'
+                          }`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

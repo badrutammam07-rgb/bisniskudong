@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { MotorUnit, PemilikDana, Penggadai } from '../types/motor';
-import { X, Calendar, User, Phone, FileText, DollarSign, CreditCard, MapPin, Search, CheckCircle2, UserPlus, Sparkles } from 'lucide-react';
+import { X, Calendar, User, Phone, FileText, DollarSign, CreditCard, MapPin, Search, CheckCircle2, UserPlus, Sparkles, Edit2, Trash2 } from 'lucide-react';
 import { toISODateString, formatNominalInput, parseNominalInput } from '../utils/calculations';
+import { EditPenggadaiQuickModal } from './EditPenggadaiQuickModal';
 
 interface AddUnitModalProps {
   isOpen: boolean;
@@ -10,6 +11,8 @@ interface AddUnitModalProps {
   existingCount: number;
   penggadaiList?: Penggadai[];
   preselectedPenggadai?: Penggadai | null;
+  onSavePenggadai?: (p: Partial<Penggadai> & { nama: string }) => Promise<void>;
+  onDeletePenggadai?: (id: string) => Promise<void>;
 }
 
 export const AddUnitModal: React.FC<AddUnitModalProps> = ({
@@ -19,6 +22,8 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
   existingCount,
   penggadaiList = [],
   preselectedPenggadai = null,
+  onSavePenggadai,
+  onDeletePenggadai,
 }) => {
   const now = new Date();
   const todayStr = toISODateString(now);
@@ -42,6 +47,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
   const [selectedPenggadaiId, setSelectedPenggadaiId] = useState<string>('');
   const [searchPenggadaiQuery, setSearchPenggadaiQuery] = useState('');
   const [isAutoFilled, setIsAutoFilled] = useState(false);
+  const [editingPenggadai, setEditingPenggadai] = useState<Penggadai | null>(null);
 
   const [noStruk, setNoStruk] = useState(defaultStruk);
   const [jasaParkirText, setJasaParkirText] = useState('5.000');
@@ -245,7 +251,7 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                   </div>
 
                   {/* Container List yang bisa di-scroll down */}
-                  <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/80 divide-y divide-slate-800/80">
+                  <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/80 divide-y divide-slate-800/80">
                     {filteredExistingPenggadai.length === 0 ? (
                       <div className="p-3 text-center text-xs text-slate-500">
                         Tidak ada penggadai yang cocok dengan "{searchPenggadaiQuery}"
@@ -254,17 +260,19 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                       filteredExistingPenggadai.map((p) => {
                         const isSelected = selectedPenggadaiId === p.id;
                         return (
-                          <button
+                          <div
                             key={p.id}
-                            type="button"
-                            onClick={() => applyPenggadai(p)}
-                            className={`w-full p-2.5 text-left flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                            className={`p-2.5 flex items-center justify-between text-xs transition-colors ${
                               isSelected
-                                ? 'bg-amber-400/20 text-amber-200 font-bold border-l-2 border-amber-400'
+                                ? 'bg-amber-400/20 text-amber-200 border-l-2 border-amber-400'
                                 : 'hover:bg-slate-800/70 text-slate-300'
                             }`}
                           >
-                            <div className="min-w-0 pr-2">
+                            <div
+                              onClick={() => applyPenggadai(p)}
+                              className="min-w-0 pr-2 cursor-pointer flex-1"
+                              title="Klik untuk memilih data penggadai ini"
+                            >
                               <div className="flex items-center gap-1.5">
                                 {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
                                 <span className="font-semibold text-slate-100">{p.nama}</span>
@@ -273,14 +281,53 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
                                 {p.nik ? `NIK: ${p.nik}` : ''} {p.no_whatsapp ? `• WA: ${p.no_whatsapp}` : ''} {p.alamat ? `• ${p.alamat}` : ''}
                               </div>
                             </div>
-                            <span
-                              className={`text-[10px] px-2 py-0.5 rounded font-medium shrink-0 ${
-                                isSelected ? 'bg-amber-400 text-slate-950 font-bold' : 'text-amber-400 border border-amber-500/30'
-                              }`}
-                            >
-                              {isSelected ? 'Terpilih' : 'Pilih'}
-                            </span>
-                          </button>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => applyPenggadai(p)}
+                                className={`text-[10px] px-2 py-1 rounded font-medium transition-colors cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-amber-400 text-slate-950 font-bold'
+                                    : 'text-amber-400 border border-amber-500/30 hover:bg-amber-400/10'
+                                }`}
+                                title="Gunakan data ini pada form"
+                              >
+                                {isSelected ? 'Terpilih' : 'Pilih'}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingPenggadai(p);
+                                }}
+                                className="p-1 text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded transition-colors cursor-pointer"
+                                title="Edit nama, NIK, alamat, atau no WA penggadai ini"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (confirm(`Apakah Anda yakin ingin menghapus data penggadai "${p.nama}" dari database?`)) {
+                                    if (onDeletePenggadai) {
+                                      await onDeletePenggadai(p.id);
+                                      if (selectedPenggadaiId === p.id) {
+                                        resetPenggadaiFields();
+                                      }
+                                    }
+                                  }
+                                }}
+                                className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+                                title="Hapus data penggadai ini dari database"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
                         );
                       })
                     )}
@@ -289,13 +336,38 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
               </div>
             )}
 
-            {/* Banner data terisi otomatis */}
+            {/* Banner data terisi otomatis dengan tombol Edit cepat */}
             {isAutoFilled && (
-              <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 flex items-center gap-2 text-xs text-emerald-300">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>
-                  <strong>Data Penggadai Terisi Otomatis:</strong> Anda tidak perlu mengetik ulang data pribadi. Cukup masukkan data unit motor di bawah.
-                </span>
+              <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between gap-2 text-xs text-emerald-300">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="truncate">
+                    <strong>Data Terisi Otomatis:</strong> {namaPemilik}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = penggadaiList.find((p) => p.id === selectedPenggadaiId);
+                    if (current) {
+                      setEditingPenggadai(current);
+                    } else {
+                      setEditingPenggadai({
+                        id: selectedPenggadaiId || `pgd-${nik || Date.now()}`,
+                        nama: namaPemilik,
+                        nik: nik,
+                        alamat: alamat,
+                        no_whatsapp: noWhatsapp,
+                        created_at: new Date().toISOString(),
+                        updated_at: new Date().toISOString(),
+                      });
+                    }
+                  }}
+                  className="flex items-center gap-1 text-[11px] px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 rounded transition-colors cursor-pointer shrink-0"
+                >
+                  <Edit2 className="w-3 h-3" />
+                  <span>Edit Data Penggadai</span>
+                </button>
               </div>
             )}
 
@@ -586,6 +658,32 @@ export const AddUnitModal: React.FC<AddUnitModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Modal Edit Cepat Penggadai Terdaftar */}
+      <EditPenggadaiQuickModal
+        isOpen={!!editingPenggadai}
+        penggadai={editingPenggadai}
+        onClose={() => setEditingPenggadai(null)}
+        onSave={async (updated) => {
+          if (onSavePenggadai) {
+            await onSavePenggadai(updated);
+            if (selectedPenggadaiId === updated.id) {
+              setNamaPemilik(updated.nama.toUpperCase());
+              if (updated.nik !== undefined) setNik(updated.nik);
+              if (updated.alamat !== undefined) setAlamat(updated.alamat);
+              if (updated.no_whatsapp !== undefined) setNoWhatsapp(updated.no_whatsapp);
+            }
+          }
+        }}
+        onDelete={async (id) => {
+          if (onDeletePenggadai) {
+            await onDeletePenggadai(id);
+            if (selectedPenggadaiId === id) {
+              resetPenggadaiFields();
+            }
+          }
+        }}
+      />
     </div>
   );
 };

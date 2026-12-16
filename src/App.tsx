@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { MotorUnit, ComputedMotorUnit, StatusFilter, TempoFilter, PaymentEntry, ExpenseEntry, Penggadai } from './types/motor';
-import { loadUnits, saveUnits, markUnitDeletedLocally, loadPenggadai, deletePenggadaiLocal } from './utils/storage';
+import { loadUnits, saveUnits, markUnitDeletedLocally, loadPenggadai, savePenggadai, deletePenggadaiLocal } from './utils/storage';
 import { computeUnit } from './utils/calculations';
 import { Header } from './components/Header';
 import { SummaryCards } from './components/SummaryCards';
@@ -13,6 +13,8 @@ import { ReceiptModal } from './components/ReceiptModal';
 import { ConfirmLunasModal } from './components/ConfirmLunasModal';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { PenggadaiModal } from './components/PenggadaiModal';
+import { SomasiModal } from './components/SomasiModal';
+import { PasswordGate } from './components/PasswordGate';
 import { playLuxuryChime, triggerDeviceNotification } from './utils/sound';
 import {
   subscribeUnits,
@@ -21,14 +23,15 @@ import {
   deleteUnitFromFirestore,
   sanitizeUnit,
   forceRefreshUnitsFromFirestore,
+  pruneExpiredLunasUnits,
   SyncStatus,
 } from './firebase/units';
 import { subscribePenggadai, upsertPenggadaiToFirestore, deletePenggadaiFromFirestore } from './firebase/penggadai';
 
-export default function App() {
+const MotorkuDashboard: React.FC<{ onLockApp: () => void }> = ({ onLockApp }) => {
   const [units, setUnits] = useState<MotorUnit[]>(() => loadUnits());
   const [penggadaiList, setPenggadaiList] = useState<Penggadai[]>(() => loadPenggadai());
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('aktif');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('semua');
   const [tempoFilter, setTempoFilter] = useState<TempoFilter>('semua');
   const [selectedPemilikDana, setSelectedPemilikDana] = useState<string>('all');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -43,6 +46,7 @@ export default function App() {
   const [paymentUnit, setPaymentUnit] = useState<ComputedMotorUnit | null>(null);
   const [paymentModalTab, setPaymentModalTab] = useState<'pemasukan' | 'pengeluaran'>('pemasukan');
   const [receiptUnit, setReceiptUnit] = useState<ComputedMotorUnit | null>(null);
+  const [somasiUnit, setSomasiUnit] = useState<ComputedMotorUnit | null>(null);
   const [lunasUnit, setLunasUnit] = useState<ComputedMotorUnit | null>(null);
   const [deleteTargetUnit, setDeleteTargetUnit] = useState<ComputedMotorUnit | null>(null);
 
@@ -51,11 +55,16 @@ export default function App() {
     return units.map((u) => computeUnit(u));
   }, [units]);
 
-  // Keep paymentUnit and receiptUnit up to date
+  // Keep paymentUnit, receiptUnit, and somasiUnit up to date
   const activeReceiptUnit = useMemo(() => {
     if (!receiptUnit) return null;
     return computedUnits.find((u) => u.id === receiptUnit.id) || receiptUnit;
   }, [computedUnits, receiptUnit]);
+
+  const activeSomasiUnit = useMemo(() => {
+    if (!somasiUnit) return null;
+    return computedUnits.find((u) => u.id === somasiUnit.id) || somasiUnit;
+  }, [computedUnits, somasiUnit]);
 
   const activePaymentUnit = useMemo(() => {
     if (!paymentUnit) return null;
@@ -84,6 +93,17 @@ export default function App() {
       unsubUnits();
       unsubPenggadai();
     };
+  }, []);
+
+  // Pembersihan otomatis saat startup: pastikan unit lunas > 7 hari dibersihkan dari database
+  useEffect(() => {
+    pruneExpiredLunasUnits(units)
+      .then(({ remainingUnits, prunedCount }) => {
+        if (prunedCount > 0) {
+          setUnits(remainingUnits);
+        }
+      })
+      .catch((e) => console.warn('Pembersihan startup error:', e));
   }, []);
 
   // Tangani saat aplikasi dibuka kembali (misal buka tab baru / unlock layar ponsel)
@@ -133,6 +153,14 @@ export default function App() {
     saveUnits(updated);
     try {
       await addUnitToFirestore(clean);
+      if (clean.nama_pemilik) {
+        await handleSavePenggadai({
+          nama: clean.nama_pemilik,
+          nik: clean.nik || '',
+          alamat: clean.alamat || '',
+          no_whatsapp: clean.no_whatsapp || '',
+        });
+      }
     } catch (e) {
       console.error('Gagal menyimpan unit ke database:', e);
     }
@@ -146,6 +174,14 @@ export default function App() {
     saveUnits(updated);
     try {
       await updateUnitInFirestore(clean);
+      if (clean.nama_pemilik) {
+        await handleSavePenggadai({
+          nama: clean.nama_pemilik,
+          nik: clean.nik || '',
+          alamat: clean.alamat || '',
+          no_whatsapp: clean.no_whatsapp || '',
+        });
+      }
     } catch (e) {
       console.error('Gagal memperbarui unit di database:', e);
     }
@@ -220,8 +256,19 @@ export default function App() {
     setUnits(updated);
     saveUnits(updated);
     if (updatedItem) {
+      const itemToSave = updatedItem as MotorUnit;
       try {
-        await updateUnitInFirestore(updatedItem);
+        await updateUnitInFirestore(itemToSave);
+
+        // Pastikan data penggadai (nama, nik, no_whatsapp, alamat) tersimpan permanen di database
+        if (itemToSave.nama_pemilik) {
+          await upsertPenggadaiToFirestore({
+            nama: itemToSave.nama_pemilik,
+            nik: itemToSave.nik || '',
+            alamat: itemToSave.alamat || '',
+            no_whatsapp: itemToSave.no_whatsapp || '',
+          });
+        }
       } catch (e) {
         console.error('Gagal memperbarui status lunas di database:', e);
       }
@@ -241,8 +288,46 @@ export default function App() {
     }
   };
 
-  const totalActiveUnits = computedUnits.filter((u) => !u.is_expired_lunas).length;
-  const countH2 = computedUnits.filter((u) => !u.is_expired_lunas && u.status !== 'Lunas' && u.kategori_tempo === 'H-2').length;
+  // Handle Save / Update Master Penggadai (Nama, NIK, Alamat, No WA)
+  const handleSavePenggadai = async (p: Partial<Penggadai> & { nama: string }): Promise<void> => {
+    try {
+      const saved = await upsertPenggadaiToFirestore(p);
+      setPenggadaiList((prev) => {
+        const idx = prev.findIndex((item) => item.id === saved.id);
+        let nextList: Penggadai[];
+        if (idx >= 0) {
+          nextList = [...prev];
+          nextList[idx] = saved;
+        } else {
+          nextList = [saved, ...prev];
+        }
+        savePenggadai(nextList);
+        return nextList;
+      });
+    } catch (e) {
+      console.error('Gagal menyimpan penggadai:', e);
+      throw e;
+    }
+  };
+
+  // Handle Delete Master Penggadai from Database
+  const handleDeletePenggadai = async (penggadaiId: string) => {
+    try {
+      await deletePenggadaiFromFirestore(penggadaiId);
+      deletePenggadaiLocal(penggadaiId);
+      setPenggadaiList((prev) => {
+        const filtered = prev.filter((p) => p.id !== penggadaiId);
+        savePenggadai(filtered);
+        return filtered;
+      });
+    } catch (e) {
+      console.error('Gagal menghapus penggadai:', e);
+      throw e;
+    }
+  };
+
+  const totalActiveUnits = computedUnits.filter((u) => u.status !== 'Lunas').length;
+  const countH2 = computedUnits.filter((u) => u.status !== 'Lunas' && u.kategori_tempo === 'H-2').length;
   const totalDueAlerts = countH2;
 
   // Notifikasi bel dan pengingat: HANYA mengingatkan untuk unit yang H-2 sesuai tanggal masuk
@@ -278,6 +363,7 @@ export default function App() {
         syncStatus={syncStatus}
         isRefreshing={isRefreshing}
         onRefresh={handleForceRefresh}
+        onLockApp={onLockApp}
       />
 
       {/* Main Workspace Container */}
@@ -316,6 +402,7 @@ export default function App() {
           }}
           onOpenEdit={(unit) => setEditingUnit(unit)}
           onOpenLunasConfirm={(unit) => setLunasUnit(unit)}
+          onOpenSomasi={(unit) => setSomasiUnit(unit)}
           onDeleteUnit={handleDeleteUnit}
           onRequestDelete={(unit) => setDeleteTargetUnit(unit)}
         />
@@ -341,6 +428,8 @@ export default function App() {
         existingCount={units.length}
         penggadaiList={penggadaiList}
         preselectedPenggadai={preselectedPenggadai}
+        onSavePenggadai={handleSavePenggadai}
+        onDeletePenggadai={handleDeletePenggadai}
       />
 
       <EditUnitModal
@@ -349,6 +438,8 @@ export default function App() {
         onClose={() => setEditingUnit(null)}
         onUpdateUnit={handleUpdateUnit}
         penggadaiList={penggadaiList}
+        onSavePenggadai={handleSavePenggadai}
+        onDeletePenggadai={handleDeletePenggadai}
       />
 
       <PaymentModal
@@ -364,6 +455,22 @@ export default function App() {
         isOpen={!!activeReceiptUnit}
         unit={activeReceiptUnit}
         onClose={() => setReceiptUnit(null)}
+        onUpdatePhone={async (unitId, newPhone) => {
+          const target = units.find((u) => u.id === unitId);
+          if (target) {
+            await handleUpdateUnit({
+              ...target,
+              no_whatsapp: newPhone,
+              updated_at: new Date().toISOString(),
+            });
+          }
+        }}
+      />
+
+      <SomasiModal
+        isOpen={!!activeSomasiUnit}
+        unit={activeSomasiUnit}
+        onClose={() => setSomasiUnit(null)}
         onUpdatePhone={async (unitId, newPhone) => {
           const target = units.find((u) => u.id === unitId);
           if (target) {
@@ -399,15 +506,67 @@ export default function App() {
           setPreselectedPenggadai(p);
           setIsAddOpen(true);
         }}
-        onSavePenggadai={async (p) => {
-          await upsertPenggadaiToFirestore(p);
-        }}
-        onDeletePenggadai={async (penggadaiId) => {
-          await deletePenggadaiFromFirestore(penggadaiId);
-          deletePenggadaiLocal(penggadaiId);
-          setPenggadaiList((prev) => prev.filter((p) => p.id !== penggadaiId));
-        }}
+        onSavePenggadai={handleSavePenggadai}
+        onDeletePenggadai={handleDeletePenggadai}
       />
     </div>
+  );
+};
+
+export default function App() {
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [isVerified, setIsVerified] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!authToken) {
+      setIsVerified(false);
+      return;
+    }
+
+    fetch('/api/auth/verify', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        Accept: 'application/json',
+      },
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok) {
+          setIsVerified(true);
+        } else {
+          setAuthToken(null);
+          setIsVerified(false);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAuthToken(null);
+        setIsVerified(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken]);
+
+  if (!authToken || !isVerified) {
+    return (
+      <PasswordGate
+        onAuthenticated={(token) => {
+          setAuthToken(token);
+        }}
+      />
+    );
+  }
+
+  return (
+    <MotorkuDashboard
+      onLockApp={() => {
+        setAuthToken(null);
+        setIsVerified(false);
+      }}
+    />
   );
 }

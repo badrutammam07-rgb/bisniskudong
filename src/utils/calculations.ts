@@ -136,16 +136,32 @@ export function calculateDaysWithoutPayment(unit: MotorUnit): number {
 }
 
 /**
- * Cek apakah status lunas sudah melewati 1 minggu (7 hari)
+ * Cek apakah status lunas sudah melewati 1 minggu (7 hari).
+ * Setelah 7 hari, data transaksi unit akan otomatis dihapus permanen dari database.
  */
 export function isLunasExpired(unit: MotorUnit): boolean {
   if (unit.status !== 'Lunas' || !unit.tanggal_lunas) {
     return false;
   }
   const lunasTime = new Date(unit.tanggal_lunas).getTime();
+  if (isNaN(lunasTime)) return false;
   const now = Date.now();
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   return (now - lunasTime) >= SEVEN_DAYS_MS;
+}
+
+/**
+ * Menghitung sisa hari (0-7) sebelum data transaksi unit yang lunas dihapus otomatis dari database
+ */
+export function getLunasDaysRemaining(unit: MotorUnit): number {
+  if (unit.status !== 'Lunas' || !unit.tanggal_lunas) {
+    return 7;
+  }
+  const lunasTime = new Date(unit.tanggal_lunas).getTime();
+  if (isNaN(lunasTime)) return 7;
+  const diffMs = Date.now() - lunasTime;
+  const daysPassed = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+  return Math.max(0, 7 - daysPassed);
 }
 
 /**
@@ -288,6 +304,7 @@ export function computeUnit(unit: MotorUnit): ComputedMotorUnit {
   }
 
   const is_expired_lunas = isLunasExpired(unit);
+  const sisa_hari_lunas_hapus = getLunasDaysRemaining(unit);
 
   const { dueDateStr: tanggal_jatuh_tempo, sisaHari: sisa_hari_jatuh_tempo } = calculateCycleDueDate(unit.tanggal_masuk);
   const kategori_tempo = getTempoCategory(sisa_hari_jatuh_tempo, display_status);
@@ -305,6 +322,7 @@ export function computeUnit(unit: MotorUnit): ComputedMotorUnit {
     hari_tanpa_pemasukan,
     is_lelang_otomatis,
     is_expired_lunas,
+    sisa_hari_lunas_hapus,
     display_status,
     tanggal_jatuh_tempo,
     sisa_hari_jatuh_tempo,

@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { MotorUnit, PemilikDana, UnitStatus, Penggadai } from '../types/motor';
-import { X, Calendar, User, Phone, FileText, DollarSign, CreditCard, MapPin, Sparkles, Search, CheckCircle2 } from 'lucide-react';
+import { X, Calendar, User, Phone, FileText, DollarSign, CreditCard, MapPin, Sparkles, Search, CheckCircle2, Edit2, Trash2 } from 'lucide-react';
 import { formatNominalInput, parseNominalInput } from '../utils/calculations';
+import { EditPenggadaiQuickModal } from './EditPenggadaiQuickModal';
 
 interface EditUnitModalProps {
   unit: MotorUnit | null;
@@ -9,6 +10,8 @@ interface EditUnitModalProps {
   onClose: () => void;
   onUpdateUnit: (updated: MotorUnit) => void;
   penggadaiList?: Penggadai[];
+  onSavePenggadai?: (p: Partial<Penggadai> & { nama: string }) => Promise<void>;
+  onDeletePenggadai?: (id: string) => Promise<void>;
 }
 
 export const EditUnitModal: React.FC<EditUnitModalProps> = ({
@@ -17,6 +20,8 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
   onClose,
   onUpdateUnit,
   penggadaiList = [],
+  onSavePenggadai,
+  onDeletePenggadai,
 }) => {
   const [tanggalMasuk, setTanggalMasuk] = useState('');
   const [jenisMotor, setJenisMotor] = useState('');
@@ -35,6 +40,7 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
   const [status, setStatus] = useState<UnitStatus>('Parkir');
   const [catatan, setCatatan] = useState('');
   const [searchPenggadaiQuery, setSearchPenggadaiQuery] = useState('');
+  const [editingPenggadai, setEditingPenggadai] = useState<Penggadai | null>(null);
 
   // Filter daftar penggadai terdaftar agar bisa di-scroll down
   const filteredExistingPenggadai = useMemo(() => {
@@ -230,34 +236,70 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
                     <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2 pointer-events-none" />
                   </div>
 
-                  <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/80 divide-y divide-slate-800/80">
+                  <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-800 bg-slate-900/80 divide-y divide-slate-800/80">
                     {filteredExistingPenggadai.map((p) => {
                       const isMatch = (namaPemilik || '').trim() === p.nama.trim();
                       return (
-                        <button
+                        <div
                           key={p.id}
-                          type="button"
-                          onClick={() => applyPenggadai(p)}
-                          className={`w-full p-2 text-left flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                          className={`p-2 flex items-center justify-between text-xs transition-colors ${
                             isMatch
                               ? 'bg-amber-400/20 text-amber-200 font-bold border-l-2 border-amber-400'
                               : 'hover:bg-slate-800/70 text-slate-300'
                           }`}
                         >
-                          <div className="min-w-0 pr-2">
+                          <div
+                            onClick={() => applyPenggadai(p)}
+                            className="min-w-0 pr-2 cursor-pointer flex-1"
+                            title="Klik untuk memilih data penggadai ini"
+                          >
                             <span className="font-semibold text-slate-100">{p.nama}</span>
                             <div className="text-[10px] text-slate-400 truncate">
                               {p.nik ? `NIK: ${p.nik}` : ''} {p.no_whatsapp ? `• WA: ${p.no_whatsapp}` : ''} {p.alamat ? `• ${p.alamat}` : ''}
                             </div>
                           </div>
-                          <span
-                            className={`text-[10px] px-2 py-0.5 rounded font-medium shrink-0 ${
-                              isMatch ? 'bg-amber-400 text-slate-950 font-bold' : 'text-amber-400 border border-amber-500/30'
-                            }`}
-                          >
-                            {isMatch ? 'Dipakai' : 'Gunakan'}
-                          </span>
-                        </button>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => applyPenggadai(p)}
+                              className={`text-[10px] px-2 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+                                isMatch ? 'bg-amber-400 text-slate-950 font-bold' : 'text-amber-400 border border-amber-500/30 hover:bg-amber-400/10'
+                              }`}
+                              title="Terapkan data ini ke form unit"
+                            >
+                              {isMatch ? 'Dipakai' : 'Gunakan'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingPenggadai(p);
+                              }}
+                              className="p-1 text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded transition-colors cursor-pointer"
+                              title="Edit data penggadai ini di database"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                if (confirm(`Apakah Anda yakin ingin menghapus data penggadai "${p.nama}" dari database?`)) {
+                                  if (onDeletePenggadai) {
+                                    await onDeletePenggadai(p.id);
+                                  }
+                                }
+                              }}
+                              className="p-1 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+                              title="Hapus data penggadai ini dari database"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -506,6 +548,29 @@ export const EditUnitModal: React.FC<EditUnitModalProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Modal Edit Cepat Data Penggadai Tersimpan */}
+      <EditPenggadaiQuickModal
+        isOpen={!!editingPenggadai}
+        penggadai={editingPenggadai}
+        onClose={() => setEditingPenggadai(null)}
+        onSave={async (updated) => {
+          if (onSavePenggadai) {
+            await onSavePenggadai(updated);
+            if (namaPemilik.trim() === (editingPenggadai?.nama || '').trim()) {
+              setNamaPemilik(updated.nama.toUpperCase());
+              if (updated.nik !== undefined) setNik(updated.nik);
+              if (updated.alamat !== undefined) setAlamat(updated.alamat);
+              if (updated.no_whatsapp !== undefined) setNoWhatsapp(updated.no_whatsapp);
+            }
+          }
+        }}
+        onDelete={async (id) => {
+          if (onDeletePenggadai) {
+            await onDeletePenggadai(id);
+          }
+        }}
+      />
     </div>
   );
 };

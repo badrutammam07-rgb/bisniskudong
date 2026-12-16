@@ -64,7 +64,8 @@
   body * {
     visibility: hidden;
   }
-  #printable-receipt, #printable-receipt * {
+  #printable-receipt, #printable-receipt *,
+  #printable-somasi, #printable-somasi * {
     visibility: visible;
     color: #000 !important;
   }
@@ -81,5 +82,17 @@
     box-shadow: none !important;
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+  #printable-somasi {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 794px !important;
+    margin: 0 auto !important;
+    padding: 24px !important;
+    background: #fff !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 }

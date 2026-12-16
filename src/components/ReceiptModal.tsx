@@ -57,8 +57,25 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const tglCetak = formatDateIndo(new Date().toISOString().slice(0, 10));
   const cleanPhone = cleanWhatsAppNumber(targetWaNumber);
 
+  // Urutkan riwayat pembayaran jasa parkir secara kronologis (terlama ke terbaru)
+  const sortedPayments = [...(unit.pemasukan_detail || [])].sort(
+    (a, b) => new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime()
+  );
+
   // Teks ringkasan untuk caption pesan WhatsApp
   const generateReceiptText = () => {
+    const paymentDatesLines =
+      sortedPayments.length > 0
+        ? sortedPayments
+            .map(
+              (p, idx) =>
+                `  ${idx + 1}. ${formatDateIndo(p.tanggal)}: ${formatRupiah(p.jumlah)}${
+                  p.catatan && p.catatan !== 'Pembayaran jasa parkir' ? ` (${p.catatan})` : ''
+                }`
+            )
+            .join('\n')
+        : '  - Belum ada pembayaran masuk';
+
     return `*STRUK RESMI GADAI MOTORKU*
 No. Struk: ${unit.no_struk || '-'}
 Tanggal: ${tglCetak}
@@ -74,7 +91,9 @@ ${unit.nik ? `• NIK: ${unit.nik}\n` : ''}${unit.alamat ? `• Alamat: ${unit.a
 *Rincian Finansial:*
 • Pinjaman Pokok: ${formatRupiah(unit.nominal_pokok)}
 • Total Jasa (${unit.jumlah_hari} hr): ${formatRupiah(unit.total_jasa_parkir)}
-• Terbayar: -${formatRupiah(unit.total_pemasukan)}
+• Terbayar (${sortedPayments.length}x): -${formatRupiah(unit.total_pemasukan)}
+*Rincian Tanggal Pemasukan Jasa Parkir:*
+${paymentDatesLines}
 • Sisa Jasa: ${formatRupiah(unit.jasa_parkir_belum_bayar)}
 ${unit.total_pengeluaran > 0 ? `• Pengeluaran Unit (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)} (diganti penggadai)\n` : ''}
 *TOTAL BIAYA PENEBUSAN:*
@@ -433,9 +452,48 @@ a/n Badru Tammam`;
                 <span className="font-bold text-slate-950">{formatRupiah(unit.total_jasa_parkir)}</span>
               </div>
               <div className="flex justify-between items-center text-emerald-800 bg-emerald-50/80 px-2 py-1 rounded">
-                <span className="font-medium">Total Pemasukan / Terbayar:</span>
+                <span className="font-medium">
+                  Total Pemasukan / Terbayar ({sortedPayments.length}x):
+                </span>
                 <span className="font-bold">-{formatRupiah(unit.total_pemasukan)}</span>
               </div>
+
+              {/* Transparansi Rincian Tanggal Pemasukan Jasa Parkir */}
+              <div className="bg-slate-50 border border-slate-200 rounded px-2.5 py-2 space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 border-b border-slate-200 pb-1">
+                  Rincian Tanggal Pemasukan Jasa Parkir
+                </div>
+                {sortedPayments.length === 0 ? (
+                  <div className="text-[11px] text-slate-500 italic py-0.5">
+                    Belum ada riwayat pembayaran jasa parkir
+                  </div>
+                ) : (
+                  <div className="space-y-1 pt-0.5">
+                    {sortedPayments.map((payment, idx) => (
+                      <div
+                        key={payment.id || `${payment.tanggal}-${idx}`}
+                        className="flex justify-between items-start gap-2 text-[11px] leading-snug"
+                      >
+                        <div className="text-slate-700 min-w-0">
+                          <span className="font-semibold text-slate-900 font-mono">
+                            {idx + 1}. {formatDateIndo(payment.tanggal)}
+                          </span>
+                          {payment.catatan &&
+                            payment.catatan !== 'Pembayaran jasa parkir' && (
+                              <span className="block text-[10px] text-slate-500 pl-3.5 break-words">
+                                {payment.catatan}
+                              </span>
+                            )}
+                        </div>
+                        <span className="font-bold font-mono text-emerald-800 shrink-0">
+                          +{formatRupiah(payment.jumlah)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-between items-center pt-1.5 border-t border-slate-200">
                 <span className="text-slate-800 font-semibold">Jasa Parkir Belum Bayar:</span>
                 <span className="font-bold text-amber-950">{formatRupiah(unit.jasa_parkir_belum_bayar)}</span>

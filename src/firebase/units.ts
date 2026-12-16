@@ -10,6 +10,8 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './config';
 import { MotorUnit } from '../types/motor';
+import { isLunasExpired } from '../utils/calculations';
+import { upsertPenggadaiToFirestore } from './penggadai';
 import {
   saveUnits,
   getInitialSeedData,
@@ -38,6 +40,46 @@ export function sanitizeUnit(unit: MotorUnit): MotorUnit {
 }
 
 /**
+ * Otomatis menghapus data transaksi unit motor yang sudah berstatus LUNAS lebih dari 7 hari dari database:
+ * - Data transaksi unit (id, no_struk, nopol, motor, rincian pembayaran & pengeluaran) dihapus permanen dari Firestore & local storage.
+ * - SEBELUM data unit dihapus, data identitas penggadai (nama, NIK, no_whatsapp, alamat) dijamin tersimpan permanen di koleksi 'penggadai'
+ *   agar ketika penggadai yang sama menggadaikan kembali, nama, NIK, alamat, dan WA tetap ada dan bisa dipilih tanpa mengetik ulang.
+ */
+export async function pruneExpiredLunasUnits(units: MotorUnit[]): Promise<{ remainingUnits: MotorUnit[]; prunedCount: number }> {
+  const expiredUnits = units.filter((u) => u.status === 'Lunas' && isLunasExpired(u));
+  if (expiredUnits.length === 0) {
+    return { remainingUnits: units, prunedCount: 0 };
+  }
+
+  console.log(`Pembersihan otomatis: menghapus ${expiredUnits.length} unit lunas (>7 hari) dari database...`);
+
+  for (const unit of expiredUnits) {
+    try {
+      // 1. Pastikan data identitas penggadai (Nama, NIK, WhatsApp, Alamat) tersimpan permanen di master penggadai
+      if (unit.nama_pemilik) {
+        await upsertPenggadaiToFirestore({
+          nama: unit.nama_pemilik,
+          nik: unit.nik || '',
+          alamat: unit.alamat || '',
+          no_whatsapp: unit.no_whatsapp || '',
+        });
+      }
+
+      // 2. Hapus dokumen fisik transaksi unit dari Firestore secara permanen
+      await deleteUnitFromFirestore(unit.id);
+    } catch (err) {
+      console.warn(`Pembersihan unit lunas ${unit.id} gagal:`, err);
+    }
+  }
+
+  const expiredIds = new Set(expiredUnits.map((u) => u.id));
+  const remainingUnits = units.filter((u) => !expiredIds.has(u.id));
+  saveUnits(remainingUnits);
+
+  return { remainingUnits, prunedCount: expiredUnits.length };
+}
+
+/**
  * Mengambil data segar langsung dari Firestore (untuk mobile resume / manual refresh)
  */
 export async function forceRefreshUnitsFromFirestore(): Promise<MotorUnit[]> {
@@ -52,11 +94,23 @@ export async function forceRefreshUnitsFromFirestore(): Promise<MotorUnit[]> {
 
     const unitsSnap = await getDocs(collection(db, COLLECTION_PATH));
     const remoteUnits: MotorUnit[] = [];
+    const expiredToPrune: MotorUnit[] = [];
+
     unitsSnap.forEach((d) => {
       if (!currentDeleted.has(d.id)) {
-        remoteUnits.push(sanitizeUnit({ ...(d.data() as MotorUnit), id: d.id }));
+        const u = sanitizeUnit({ ...(d.data() as MotorUnit), id: d.id });
+        if (u.status === 'Lunas' && isLunasExpired(u)) {
+          expiredToPrune.push(u);
+        } else {
+          remoteUnits.push(u);
+        }
       }
     });
+
+    // Jalankan pembersihan otomatis untuk unit yang lunas > 7 hari
+    if (expiredToPrune.length > 0) {
+      pruneExpiredLunasUnits(expiredToPrune).catch((e) => console.warn('Prune error:', e));
+    }
 
     remoteUnits.sort((a, b) => {
       const timeA = new Date(a.updated_at || a.created_at || 0).getTime();
@@ -172,6 +226,8 @@ export function subscribeUnits(
 
       // Kasus B: Ada dokumen di Firestore
       const remoteUnits: MotorUnit[] = [];
+      const expiredToPrune: MotorUnit[] = [];
+
       for (const d of snapshot.docs) {
         const id = d.id;
         // Jika ID ada di daftar terhapus, hapus permanen dari Firestore
@@ -183,7 +239,23 @@ export function subscribeUnits(
         }
 
         const data = d.data() as MotorUnit;
-        remoteUnits.push(sanitizeUnit({ ...data, id }));
+        const clean = sanitizeUnit({ ...data, id });
+
+        // Cek apakah unit sudah berstatus lunas lebih dari 7 hari
+        if (clean.status === 'Lunas' && isLunasExpired(clean)) {
+          expiredToPrune.push(clean);
+        } else {
+          remoteUnits.push(clean);
+        }
+      }
+
+      // Hapus otomatis data transaksi unit yang sudah lunas > 7 hari dari database
+      if (expiredToPrune.length > 0) {
+        setTimeout(() => {
+          pruneExpiredLunasUnits(expiredToPrune).catch((err) =>
+            console.warn('Gagal pruning unit lunas expired:', err)
+          );
+        }, 100);
       }
 
       // Tandai database remote sudah diinisialisasi
@@ -216,8 +288,6 @@ export function subscribeUnits(
     unsubUnits();
   };
 }
-
-import { upsertPenggadaiToFirestore } from './penggadai';
 
 /**
  * Tambah unit baru ke Firestore (tersinkron ke seluruh perangkat secara realtime)

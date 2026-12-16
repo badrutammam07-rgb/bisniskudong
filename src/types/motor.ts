@@ -69,7 +69,8 @@ export interface ComputedMotorUnit extends MotorUnit {
   total_penebusan: number; // nominal_pokok + jasa_parkir_belum_bayar + total_pengeluaran
   hari_tanpa_pemasukan: number;
   is_lelang_otomatis: boolean;
-  is_expired_lunas: boolean; // true if lunas > 7 days ago
+  is_expired_lunas: boolean; // true if lunas > 7 days ago (data transaksi dihapus otomatis)
+  sisa_hari_lunas_hapus: number; // sisa hari (0-7) sebelum data transaksi dihapus permanen
   display_status: UnitStatus;
   tanggal_jatuh_tempo: string; // YYYY-MM-DD
   sisa_hari_jatuh_tempo: number; // negatif jika sudah lewat

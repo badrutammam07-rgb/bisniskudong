@@ -21,6 +21,21 @@ export function generateWhatsAppReceiptText(unit: ComputedMotorUnit): string {
   const tglMasuk = formatDateIndo(unit.tanggal_masuk);
   const tglCetak = formatDateIndo(new Date().toISOString().slice(0, 10));
 
+  const sortedPayments = [...(unit.pemasukan_detail || [])].sort(
+    (a, b) => new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime()
+  );
+  const paymentLines =
+    sortedPayments.length > 0
+      ? sortedPayments
+          .map(
+            (p, idx) =>
+              `   ${idx + 1}. ${formatDateIndo(p.tanggal)}: ${formatRupiah(p.jumlah)}${
+                p.catatan && p.catatan !== 'Pembayaran jasa parkir' ? ` (${p.catatan})` : ''
+              }`
+          )
+          .join('\n')
+      : '   - Belum ada pembayaran masuk';
+
   const text = `*MOTORKU - STRUK PENITIPAN & GADAI MOTOR*
 No. Struk: ${unit.no_struk || '-'}
 Tanggal: ${tglCetak}
@@ -39,12 +54,18 @@ ${unit.nik ? `*NIK:* ${unit.nik}\n` : ''}${unit.alamat ? `*Alamat:* ${unit.alama
 1. Jumlah Pokok: ${formatRupiah(unit.nominal_pokok)}
 2. Jasa Parkir Harian: ${formatRupiah(unit.jasa_parkir)} / hari
 3. Total Jasa Parkir (${unit.jumlah_hari} hari x ${formatRupiah(unit.jasa_parkir)}): ${formatRupiah(unit.total_jasa_parkir)}
-4. Total Pemasukan / Terbayar: ${formatRupiah(unit.total_pemasukan)}
-5. Jasa Parkir Belum Dibayarkan: ${formatRupiah(unit.jasa_parkir_belum_bayar)}
+4. Total Pemasukan / Terbayar (${sortedPayments.length}x): ${formatRupiah(unit.total_pemasukan)}
+   *Rincian Tanggal Pemasukan Jasa Parkir:*
+${paymentLines}
+5. Jasa Parkir Belum Dibayarkan: ${formatRupiah(unit.jasa_parkir_belum_bayar)}${
+    unit.total_pengeluaran > 0
+      ? `\n6. Biaya Pengeluaran (Bensin/Service): +${formatRupiah(unit.total_pengeluaran)}`
+      : ''
+  }
 
 ================================
 *TOTAL PENEBUSAN:* ${formatRupiah(unit.total_penebusan)}
-*(Nominal Pokok + Jasa Parkir Belum Bayar)*
+*(Nominal Pokok + Sisa Jasa Parkir${unit.total_pengeluaran > 0 ? ' + Pengeluaran' : ''})*
 ================================
 
 *Status Unit:* ${unit.display_status.toUpperCase()}

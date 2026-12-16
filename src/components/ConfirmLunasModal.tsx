@@ -70,10 +70,15 @@ export const ConfirmLunasModal: React.FC<ConfirmLunasModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-xs text-amber-300">
+          <div className="flex items-start gap-2.5 p-3.5 bg-amber-950/40 border border-amber-500/35 rounded-xl text-xs text-amber-200">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div className="leading-snug">
-              <strong>Aturan 1 Minggu:</strong> Setelah berstatus Lunas, unit ini akan tetap tampil di tabel aktif selama <strong>7 hari</strong>, dan setelah 1 minggu akan otomatis diarsipkan dari tabel utama.
+            <div className="leading-snug space-y-1">
+              <div>
+                <strong>Aturan 7 Hari:</strong> Data transaksi unit ini akan otomatis <strong>hilang dari database 7 hari setelah pelunasan</strong>.
+              </div>
+              <div className="text-slate-300 text-[11px]">
+                Data penggadai (<strong>{unit.nama_pemilik} &mdash; NIK, No. WA, Alamat</strong>) akan tetap tersimpan aman di database agar tidak perlu mengetik ulang saat menggadaikan kembali kendaraannya.
+              </div>
             </div>
           </div>
         </div>

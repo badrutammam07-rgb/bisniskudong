@@ -16,8 +16,8 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({
   onSelectPemilikDana,
   onFilterLelang,
 }) => {
-  // Only calculate based on active units (non-expired lunas)
-  const activeUnits = units.filter((u) => !u.is_expired_lunas);
+  // Only calculate based on active units (non-lunas)
+  const activeUnits = units.filter((u) => u.status !== 'Lunas');
 
   const displayedUnits =
     selectedPemilikDana === 'all'

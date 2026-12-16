@@ -26,9 +26,13 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const handleDelete = async (p: Penggadai) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus data penggadai "${p.nama}" dari direktori kontak?`)) {
+    if (confirm(`Apakah Anda yakin ingin menghapus data nama penggadai "${p.nama}" dari database?`)) {
       try {
         await onDeletePenggadai(p.id);
+        if (editingId === p.id) {
+          setIsAddingNew(false);
+          setEditingId(null);
+        }
       } catch (err) {
         console.error('Gagal menghapus penggadai:', err);
         alert('Gagal menghapus data penggadai dari database.');
@@ -158,11 +162,14 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
             <form onSubmit={handleSubmit} className="p-4 bg-slate-900/90 border border-amber-500/40 rounded-xl space-y-3.5 animate-fadeIn">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-bold text-amber-300">
-                  {editingId ? 'Edit Data Penggadai' : 'Tambah Penggadai Baru ke Database'}
+                  {editingId ? `Edit Data Penggadai: ${nama || '...'}` : 'Tambah Penggadai Baru ke Database'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setIsAddingNew(false)}
+                  onClick={() => {
+                    setIsAddingNew(false);
+                    setEditingId(null);
+                  }}
                   className="text-slate-400 hover:text-white text-xs cursor-pointer"
                 >
                   Batal
@@ -270,7 +277,7 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                 const activeUnits = units.filter(
                   (u) =>
                     (u.nama_pemilik || '').toUpperCase().trim() === p.nama.toUpperCase().trim() &&
-                    !u.is_expired_lunas
+                    u.status !== 'Lunas'
                 );
 
                 return (
@@ -322,19 +329,20 @@ export const PenggadaiModal: React.FC<PenggadaiModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleStartEdit(p)}
-                        className="px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-                        title="Edit data identitas penggadai"
+                        className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-colors cursor-pointer"
+                        title="Edit data identitas penggadai ini"
                       >
-                        Edit
+                        <span>Edit</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleDelete(p)}
-                        className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
-                        title="Hapus kontak penggadai ini dari direktori"
+                        className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:text-white bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/30 rounded-lg transition-colors cursor-pointer"
+                        title="Hapus data nama penggadai ini dari database"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Hapus</span>
                       </button>
 
                       <button
