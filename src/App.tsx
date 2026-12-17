@@ -14,6 +14,8 @@ import { ConfirmLunasModal } from './components/ConfirmLunasModal';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { PenggadaiModal } from './components/PenggadaiModal';
 import { SomasiModal } from './components/SomasiModal';
+import { SharePerjanjianModal } from './components/SharePerjanjianModal';
+import { PublicPerjanjianPage } from './components/PublicPerjanjianPage';
 import { PasswordGate } from './components/PasswordGate';
 import { playLuxuryChime, triggerDeviceNotification } from './utils/sound';
 import {
@@ -28,7 +30,10 @@ import {
 } from './firebase/units';
 import { subscribePenggadai, upsertPenggadaiToFirestore, deletePenggadaiFromFirestore } from './firebase/penggadai';
 
-const MotorkuDashboard: React.FC<{ onLockApp: () => void }> = ({ onLockApp }) => {
+const MotorkuDashboard: React.FC<{ authToken: string; onLockApp: () => void }> = ({
+  authToken,
+  onLockApp,
+}) => {
   const [units, setUnits] = useState<MotorUnit[]>(() => loadUnits());
   const [penggadaiList, setPenggadaiList] = useState<Penggadai[]>(() => loadPenggadai());
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('semua');
@@ -41,6 +46,7 @@ const MotorkuDashboard: React.FC<{ onLockApp: () => void }> = ({ onLockApp }) =>
   // Modals state
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isPenggadaiModalOpen, setIsPenggadaiModalOpen] = useState(false);
+  const [isPerjanjianModalOpen, setIsPerjanjianModalOpen] = useState(false);
   const [preselectedPenggadai, setPreselectedPenggadai] = useState<Penggadai | null>(null);
   const [editingUnit, setEditingUnit] = useState<MotorUnit | null>(null);
   const [paymentUnit, setPaymentUnit] = useState<ComputedMotorUnit | null>(null);
@@ -355,6 +361,7 @@ const MotorkuDashboard: React.FC<{ onLockApp: () => void }> = ({ onLockApp }) =>
           setIsAddOpen(true);
         }}
         onOpenPenggadaiModal={() => setIsPenggadaiModalOpen(true)}
+        onOpenPerjanjianModal={() => setIsPerjanjianModalOpen(true)}
         totalPenggadai={penggadaiList.length}
         totalActiveUnits={totalActiveUnits}
         totalDueAlerts={totalDueAlerts}
@@ -509,11 +516,31 @@ const MotorkuDashboard: React.FC<{ onLockApp: () => void }> = ({ onLockApp }) =>
         onSavePenggadai={handleSavePenggadai}
         onDeletePenggadai={handleDeletePenggadai}
       />
+
+      <SharePerjanjianModal
+        isOpen={isPerjanjianModalOpen}
+        onClose={() => setIsPerjanjianModalOpen(false)}
+        authToken={authToken}
+      />
     </div>
   );
 };
 
-export default function App() {
+function isPublicPerjanjianRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return (
+    pathname === '/dokumen/surat-perjanjian' ||
+    pathname === '/dokumen-perjanjian' ||
+    pathname === '/perjanjian' ||
+    pathname === '/surat-perjanjian' ||
+    params.get('view') === 'perjanjian' ||
+    params.get('perjanjian') === '1'
+  );
+}
+
+const AuthenticatedApp: React.FC = () => {
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [isVerified, setIsVerified] = useState(false);
 
@@ -563,10 +590,19 @@ export default function App() {
 
   return (
     <MotorkuDashboard
+      authToken={authToken}
       onLockApp={() => {
         setAuthToken(null);
         setIsVerified(false);
       }}
     />
   );
+};
+
+export default function App() {
+  if (isPublicPerjanjianRoute()) {
+    return <PublicPerjanjianPage />;
+  }
+
+  return <AuthenticatedApp />;
 }

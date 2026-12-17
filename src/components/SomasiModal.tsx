@@ -467,9 +467,6 @@ export const SomasiModal: React.FC<SomasiModalProps> = ({
                 <div className="font-sans text-[10.5px] font-bold tracking-[0.12em] text-slate-700 uppercase mt-1">
                   Unit Pengelolaan Penitipan, Parkir &amp; Pinjam Meminjam
                 </div>
-                <div className="text-[11px] text-slate-600 mt-0.5">
-                  Administrasi &amp; Pembayaran Resmi: Bank BCA 2410037249 a/n Badru Tammam
-                </div>
               </div>
 
               {/* Judul Somasi */}

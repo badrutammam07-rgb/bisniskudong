@@ -327,15 +327,7 @@ export async function generateSomasiPdfBlob(
   doc.text('UNIT PENGELOLAAN PENITIPAN, PARKIR & PINJAM MEMINJAM', pageWidth / 2, y, {
     align: 'center',
   });
-  y += 4.5;
-
-  doc.setFont('times', 'normal');
-  doc.setFontSize(8.8);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Administrasi & Pembayaran Resmi: Bank BCA 2410037249 a/n Badru Tammam', pageWidth / 2, y, {
-    align: 'center',
-  });
-  y += 4;
+  y += 4.2;
 
   // Double horizontal rule (Kop Surat)
   doc.setDrawColor(15, 23, 42);

@@ -65,7 +65,8 @@
     visibility: hidden;
   }
   #printable-receipt, #printable-receipt *,
-  #printable-somasi, #printable-somasi * {
+  #printable-somasi, #printable-somasi *,
+  #printable-perjanjian, #printable-perjanjian * {
     visibility: visible;
     color: #000 !important;
   }
@@ -94,5 +95,19 @@
     background: #fff !important;
     border: none !important;
     box-shadow: none !important;
+  }
+  #printable-perjanjian {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 794px !important;
+    margin: 0 auto !important;
+    padding: 20px 28px !important;
+    background: #fff !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }
